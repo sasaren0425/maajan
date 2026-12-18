@@ -89,6 +89,15 @@
       background-repeat: repeat;
       background-size: 220px 80px;
     }
+    /* スマホで表を横スクロール＆折り返し防止 */
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch; /* スマホで滑らかにスクロール */
+    }
+    .table-scroll table {
+      min-width: 600px;       /* これより狭くなったら横スクロールさせる */
+      white-space: nowrap;    /* 文字や数字が縦に折り返されるのを防ぐ */
+    }
   </style>
 </head>
 <body>
@@ -250,6 +259,12 @@
       <div class="riichi-group" id="riichiGroup"></div>
     </div>
 
+    <!-- 3.5段目：副露（鳴き）した人（複数可） -->
+    <div style="margin-bottom:12px;">
+      <label>副露（鳴き）した人（複数可・1回以上）</label>
+      <div class="riichi-group" id="furoGroup"></div>
+    </div>
+
     <!-- 4段目：局終了後の持ち点（横幅いっぱいの4等分） -->
     <div style="margin-bottom:8px;">
       <label>局終了後の持ち点（合計 100,000点）</label>
@@ -298,7 +313,7 @@
       <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="copyTotalStatsToClipboard()">コピー</button>
       <button type="button" id="deleteSessionBtn" class="danger" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="deleteSelectedSession()">セット削除</button>
     </div>
-    <div style="overflow-x:auto;">
+    <div class="table-scroll">
       <table>
         <thead>
           <tr>
@@ -308,7 +323,7 @@
             <th>平均着順</th>
             <th>トップ</th>
             <th>ラス</th>
-            <th>リーチ / 和了 / 放銃</th>
+            <th>副露 / リーチ / 和了 / 放銃</th>
           </tr>
         </thead>
         <tbody id="totalStatsBody"></tbody>
@@ -754,12 +769,14 @@
     const loser = document.getElementById('loser');
     const riichiGroup = document.getElementById('riichiGroup');
     const tenpaiGroup = document.getElementById('tenpaiGroup');
+    const furoGroup = document.getElementById('furoGroup');
     const prevW = winner.value, prevL = loser.value;
 
     winner.innerHTML = '';
     loser.innerHTML = '';
     riichiGroup.innerHTML = '';
     if (tenpaiGroup) tenpaiGroup.innerHTML = '';
+    if (furoGroup) furoGroup.innerHTML = '';
 
     for (let i = 0; i < 4; i++) {
       document.getElementById('name' + i).value = state.names[i];
@@ -773,13 +790,20 @@
       loser.innerHTML += `<option value="${i}">${name}</option>`;
       riichiGroup.innerHTML += `
         <label class="riichi-chip">
-          <input type="checkbox" id="riichi${i}" value="${i}" /> ${name}
+          <input type="checkbox" id="riichi${i}" value="${i}" onchange="onRiichiFuroChange(${i}, 'riichi')" /> ${name}
         </label>`;
+      if (furoGroup) {
+        furoGroup.innerHTML += `
+          <label class="riichi-chip">
+            <input type="checkbox" id="furo${i}" value="${i}" onchange="onRiichiFuroChange(${i}, 'furo')" /> ${name}
+          </label>`;
       if (tenpaiGroup) {
         tenpaiGroup.innerHTML += `
           <label class="riichi-chip">
             <input type="checkbox" id="tenpai${i}" value="${i}" /> ${name}
           </label>`;
+      }
+
       }
     }
 
@@ -822,6 +846,11 @@
       if (document.getElementById('riichi' + i)?.checked) riichi.push(i);
     }
 
+    const furo = [];
+    for (let i = 0; i < n; i++) {
+      if (document.getElementById('furo' + i)?.checked) furo.push(i);
+    }
+
     const prevKyotaku = getCurrentKyotaku();
     const expectedKyotaku = type === 'draw' ? prevKyotaku + (riichi.length * 1000) : 0;
     const expectedTotal = cfg.totalPoints - expectedKyotaku;
@@ -837,7 +866,7 @@
 
     const { dealer } = getCurrentRoundInfo();
     const dealerTenpai = type === 'draw' ? Boolean(document.getElementById('tenpai' + dealer)?.checked) : false;
-    state.hands.push({ label, type, winner, loser, riichi, scores, dealerTenpai });
+    state.hands.push({ label, type, winner, loser, riichi, furo, scores, dealerTenpai });
     saveState();
 
     for (let i = 0; i < n; i++) {
@@ -845,6 +874,8 @@
       if (r) r.checked = false;
       const t = document.getElementById('tenpai' + i);
       if (t) t.checked = false;
+      const f = document.getElementById('furo' + i);
+      if (f) f.checked = false;
     }
     document.getElementById('ronPoint').value = '';
     document.getElementById('tsumoOyaPoint').value = '';
@@ -893,6 +924,7 @@
         name: names[i],
         score: hands.length ? hands[hands.length - 1].scores[i] : cfg.startScore,
         riichi: 0,
+        furo: 0,
         win: 0,
         dealIn: 0
       });
@@ -900,6 +932,7 @@
 
     hands.forEach(h => {
       (h.riichi || []).forEach(p => { if (stats[p]) stats[p].riichi++; });
+      (h.furo || []).forEach(p => { if (stats[p]) stats[p].furo++; });
       if (h.winner !== null && stats[h.winner]) stats[h.winner].win++;
       if (h.loser !== null && stats[h.loser]) stats[h.loser].dealIn++;
     });
@@ -1005,11 +1038,12 @@
       const mode = game.mode === 3 ? 3 : 4;
       const n = mode;
       const ranked = game.names.slice(0, n).map((name, i) => ({
-        i, name, score: game.finalScores[i], riichi: 0, win: 0, dealIn: 0
+        i, name, score: game.finalScores[i], riichi: 0, furo: 0, win: 0, dealIn: 0
       }));
 
       (game.hands || []).forEach(h => {
         (h.riichi || []).forEach(p => { if (ranked[p]) ranked[p].riichi++; });
+        (h.furo || []).forEach(p => { if (ranked[p]) ranked[p].furo++; });
         if (h.winner !== null && ranked[h.winner]) ranked[h.winner].win++;
         if (h.loser !== null && ranked[h.loser]) ranked[h.loser].dealIn++;
       });
@@ -1019,7 +1053,7 @@
 
       ranked.forEach((p, rankIdx) => {
         if (!totals[p.name]) {
-          totals[p.name] = { name: p.name, games: 0, points: 0, rankSum: 0, first: 0, last: 0, win: 0, dealIn: 0 , riichi: 0, totalHands: 0};
+          totals[p.name] = { name: p.name, games: 0, points: 0, rankSum: 0, first: 0, last: 0, win: 0, dealIn: 0 , riichi: 0, furo:0, totalHands: 0};
         }
         const t = totals[p.name];
         t.games += 1;
@@ -1030,6 +1064,7 @@
         t.win += p.win;
         t.dealIn += p.dealIn;
         t.riichi += p.riichi;
+        t.furo += p.furo;
         t.totalHands += handCount;
       });
     });
@@ -1051,6 +1086,7 @@
           <td>${t.first}回</td>
           <td>${t.last}回</td>
           <td style="font-size:0.8rem;">
+            副露${t.furo}回 (${fmtRate(t.furo, t.totalHands)})<br>
             リーチ ${t.riichi}回 (${fmtRate(t.riichi, t.totalHands)})<br>
             和了 ${t.win}回 (${fmtRate(t.win, t.totalHands)})<br>
             放銃 ${t.dealIn}回 (${fmtRate(t.dealIn, t.totalHands)})<br>
@@ -1378,6 +1414,19 @@
       }
     }
     return true;
+  }
+
+  // 同じプレイヤーが「リーチ」と「副露」を同時にチェックできないようにする
+  function onRiichiFuroChange(playerIdx, changedType) {
+    const riichiEl = document.getElementById('riichi' + playerIdx);
+    const furoEl = document.getElementById('furo' + playerIdx);
+    if (!riichiEl || !furoEl) return;
+
+    if (changedType === 'riichi' && riichiEl.checked) {
+      furoEl.checked = false;
+    } else if (changedType === 'furo' && furoEl.checked) {
+      riichiEl.checked = false;
+    }
   }
 
   function renderAll() {

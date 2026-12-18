@@ -38,6 +38,13 @@
       border-radius: 12px; padding: 16px; margin-bottom: 16px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     }
+    /* サンマ（3人モード）のときに4人目をまとめて隠す */
+    body.mode-sanma .player-4 {
+      display: none !important;
+    }
+    body.mode-sanma .grid-4 {
+      grid-template-columns: repeat(3, 1fr);
+    }
     .container { max-width: 900px; margin: 0 auto; }
     h1 { font-size: 1.4rem; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -98,6 +105,25 @@
     <button class="secondary" style="margin:0; width:auto; padding:6px 12px; font-size:0.8rem;" onclick="exitViewingMode()">現在の対局に戻る</button>
   </div>
 
+  <!-- セット作成時のモード・ウマ設定（4人 / 3人） -->
+　<div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+  　<select id="sessionMode" onchange="toggleSanmaOptions()" style="width:100%; padding:8px 10px; font-size:0.9rem;">
+   　 <option value="4">4人麻雀（25,000 / 30,000）</option>
+   　 <option value="3">3人麻雀（35,000 / 40,000）</option>
+ 　 </select>
+
+ 　 <!-- 3人麻雀のときだけ表示されるウマ入力欄（1位 / 2位 / 3位） -->
+ 　 <div id="sanmaUmaWrap" style="display:none; gap:6px; align-items:center; flex-wrap:wrap;">
+   　 <span style="font-size:0.8rem; color:var(--muted);">ウマ(1位/2位/3位):</span>
+   　 <input type="number" id="sanmaUma1" value="20" style="width:54px; padding:6px; text-align:center;" oninput="checkSanmaUmaSum()" title="1位のウマ">
+   　 <span style="color:var(--muted);">/</span>
+   　 <input type="number" id="sanmaUma2" value="0" style="width:54px; padding:6px; text-align:center;" oninput="checkSanmaUmaSum()" title="2位のウマ">
+   　 <span style="color:var(--muted);">/</span>
+   　 <input type="number" id="sanmaUma3" value="-20" style="width:54px; padding:6px; text-align:center;" oninput="checkSanmaUmaSum()" title="3位のウマ">
+   　 <span id="sanmaUmaSumHint" style="font-size:0.75rem; color:#4ade80; margin-left:4px;">合計: 0</span>
+　　 </div>
+　</div>
+
   <div class="card" style="padding:10px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
     <div id="sessionStatus" style="font-size:0.9rem; font-weight:bold;">
       現在のセット: <span style="color:var(--muted);">未開始</span>
@@ -115,7 +141,7 @@
       <div><label><span class="p-dot" style="background:var(--p0)"></span>東家</label><input id="name0" value="プレイヤー1" onchange="saveNames()"></div>
       <div><label><span class="p-dot" style="background:var(--p1)"></span>南家</label><input id="name1" value="プレイヤー2" onchange="saveNames()"></div>
       <div><label><span class="p-dot" style="background:var(--p2)"></span>西家</label><input id="name2" value="プレイヤー3" onchange="saveNames()"></div>
-      <div><label><span class="p-dot" style="background:var(--p3)"></span>北家</label><input id="name3" value="プレイヤー4" onchange="saveNames()"></div>
+      <div class="player-4"><label><span class="p-dot" style="background:var(--p3)"></span>北家</label><input id="name3" value="プレイヤー4" onchange="saveNames()"></div>
     </div>
   </div>
 
@@ -184,6 +210,14 @@
 
     <!-- 2段目：自動計算用の入力エリア（横幅いっぱい） -->
     <div id="autoPointWrap" style="margin:12px 0; padding:12px; background:#0f172a; border-radius:8px; border:1px solid #334155;">
+      <!-- 満貫〜役満 ワンタップ入力 -->
+      <div id="quickPointButtons" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+        <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('mangan')">満貫</button>
+        <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('haneman')">跳満</button>
+        <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('baiman')">倍満</button>
+        <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('sanbaiman')">三倍満</button>
+        <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('yakuman')">役満</button>
+      </div>
       <div id="ronInputWrap">
         <label>ロン和了点（本場分は自動加算）</label>
         <input type="number" step="100" id="ronPoint" placeholder="例: 8000" />
@@ -232,7 +266,7 @@
           <label><span class="p-dot" style="background:var(--p2)"></span><span id="scoreLabel2">プレイヤー3</span></label>
           <input type="number" step="100" id="score2" value="25000">
         </div>
-        <div>
+        <div class="player-4">
           <label><span class="p-dot" style="background:var(--p3)"></span><span id="scoreLabel3">プレイヤー4</span></label>
           <input type="number" step="100" id="score3" value="25000">
         </div>
@@ -269,12 +303,12 @@
         <thead>
           <tr>
             <th>名前</th>
-            <th>半荘</th>
+            <th>半荘数(総局数)</th>
             <th>累計Pt</th>
             <th>平均着順</th>
             <th>トップ</th>
             <th>ラス</th>
-            <th>和了 / 放銃</th>
+            <th>リーチ / 和了 / 放銃</th>
           </tr>
         </thead>
         <tbody id="totalStatsBody"></tbody>
@@ -290,38 +324,142 @@
 </div>
 
 <script>
-  const START_SCORE = 25000;
-  const TOTAL_POINTS = 100000;
-  const RETURN_SCORE = 30000;
-  const UMA = [20, 10, -10, -20]; // 10-20固定
-  const OKA = 20; // (30000 - 25000) * 4 / 1000（すべて1着が取得）
   const COLORS = ['#f87171', '#60a5fa', '#4ade80', '#facc15'];
-  const ROUND_NAMES = ['東1局', '東2局', '東3局', '東4局', '南1局', '南2局', '南3局', '南4局'];
+  const ROUND_NAMES_4 = ['東1局', '東2局', '東3局', '東4局', '南1局', '南2局', '南3局', '南4局'];
+  const ROUND_NAMES_3 = ['東1局', '東2局', '東3局', '南1局', '南2局', '南3局'];
+  const QUICK_POINTS = {
+    mangan:    { ronKo: 8000,  ronOya: 12000, tsumoKo: [2000, 4000],  tsumoOya: 4000 },
+    haneman:   { ronKo: 12000, ronOya: 18000, tsumoKo: [3000, 6000],  tsumoOya: 6000 },
+    baiman:    { ronKo: 16000, ronOya: 24000, tsumoKo: [4000, 8000],  tsumoOya: 8000 },
+    sanbaiman: { ronKo: 24000, ronOya: 36000, tsumoKo: [6000, 12000], tsumoOya: 12000 },
+    yakuman:   { ronKo: 32000, ronOya: 48000, tsumoKo: [8000, 16000], tsumoOya: 16000 }
+  };
+
+  let state = JSON.parse(localStorage.getItem('mahjong_mleague_state')) || {
+    names: ['プレイヤー1', 'プレイヤー2', 'プレイヤー3', 'プレイヤー4'],
+    hands: [],
+    savedGames: [],
+    sessions: [],
+    currentSession: null
+  };
+  if (!state.savedGames) state.savedGames = [];
+  if (!state.sessions) state.sessions = [];
+  if (state.currentSession === undefined) state.currentSession = null;
+
+  let chart = null;
+  let viewingGame = null;
+
+  // 現在アクティブな人数モードを取得（3 or 4）
+  function getActiveMode(game = null) {
+    if (game && (game.mode === 3 || game.mode === 4)) return game.mode;
+    if (viewingGame && (viewingGame.mode === 3 || viewingGame.mode === 4)) return viewingGame.mode;
+    if (state.currentSession && state.currentSession.mode === 3) return 3;
+    if (!state.currentSession) {
+      return Number(document.getElementById('sessionMode')?.value || 4) === 3 ? 3 : 4;
+    }
+    return 4;
+  }
+
+  // モードに応じたルール設定を取得
+  function getRuleConfig(mode, session = null) {
+    if (mode === 3) {
+      const s = session || viewingGame || state.currentSession;
+      const uma1 = Number(s?.uma1 ?? document.getElementById('sanmaUma1')?.value ?? 20);
+      const uma2 = Number(s?.uma2 ?? document.getElementById('sanmaUma2')?.value ?? 0);
+      const uma3 = Number(s?.uma3 ?? document.getElementById('sanmaUma3')?.value ?? -20);
+      return {
+        mode: 3,
+        playerCount: 3,
+        startScore: 35000,
+        returnScore: 40000,
+        totalPoints: 105000,
+        notenPool: 2000,
+        oka: 15, // (40000 - 35000) * 3 / 1000
+        uma: [uma1, uma2, uma3],
+        roundNames: ROUND_NAMES_3
+      };
+    }
+    return {
+      mode: 4,
+      playerCount: 4,
+      startScore: 25000,
+      returnScore: 30000,
+      totalPoints: 100000,
+      notenPool: 3000,
+      oka: 20, // (30000 - 25000) * 4 / 1000
+      uma: [20, 10, -10, -20],
+      roundNames: ROUND_NAMES_4
+    };
+  }
+
+  function applyModeUI() {
+    const mode = getActiveMode();
+    const cfg = getRuleConfig(mode);
+    document.body.classList.toggle('mode-sanma', mode === 3);
+
+    // 持ち点入力欄の合計ラベルを書き換え
+    const totalLabel = document.querySelector('#handInputCard label');
+    const scoreHeaderLabels = document.querySelectorAll('#handInputCard label');
+    scoreHeaderLabels.forEach(el => {
+      if (el.textContent.includes('局終了後の持ち点')) {
+        el.textContent = `局終了後の持ち点（合計 ${cfg.totalPoints.toLocaleString()}点）`;
+      }
+    });
+
+    // まだ1局も記録していなければ持ち点入力欄の初期値を合わせる
+    if (!viewingGame && state.hands.length === 0) {
+      for (let i = 0; i < 4; i++) {
+        const input = document.getElementById('score' + i);
+        if (input) input.value = cfg.startScore;
+      }
+    }
+  }
 
 
-  // 局番号(0=東1, 1=東2...)と本場数からラベル文字列を作る
-  function formatHandLabel(roundIdx, honba) {
-    if (roundIdx >= ROUND_NAMES.length) return '終了';
-    const base = ROUND_NAMES[roundIdx] || `延長${roundIdx - 11}局`;
+  function setQuickPoint(rank) {
+    const p = QUICK_POINTS[rank];
+    if (!p) return;
+
+    const type = document.getElementById('resultType').value;
+    const winnerIdx = Number(document.getElementById('winner').value || 0);
+    const { dealer } = getCurrentRoundInfo();
+    const isOya = winnerIdx === dealer;
+
+    if (type === 'ron') {
+      document.getElementById('ronPoint').value = isOya ? p.ronOya : p.ronKo;
+    } else if (type === 'tsumo') {
+      if (isOya) {
+        document.getElementById('tsumoOyaPoint').value = p.tsumoOya;
+      } else {
+        document.getElementById('tsumoKoPayKo').value = p.tsumoKo[0];
+        document.getElementById('tsumoKoPayOya').value = p.tsumoKo[1];
+      }
+    }
+    applyAutoScore();
+  }
+
+  // 局番号(0=東1...)と本場数からラベル文字列を作る
+  function formatHandLabel(roundIdx, honba, mode = getActiveMode()) {
+    const names = getRuleConfig(mode).roundNames;
+    if (roundIdx >= names.length) return '終了';
+    const base = names[roundIdx] || `延長${roundIdx - names.length + 1}局`;
     return honba > 0 ? `${base}${honba}本場` : base;
   }
 
-  // 次に入力すべき局番号・本場数を計算してフォームに反映
   function updateNextHandLabel() {
-    let roundIdx = 0; // 0 = 東1局
+    const mode = getActiveMode();
+    const cfg = getRuleConfig(mode);
+    let roundIdx = 0;
     let honba = 0;
 
     state.hands.forEach(h => {
-      const dealer = roundIdx % 4; // 起家順なので 0->1->2->3 と回る
+      const dealer = roundIdx % cfg.playerCount;
       if (h.type === 'draw') {
         honba += 1;
-        if (!h.dealerTenpai) {
-          roundIdx += 1;
-        }
+        if (!h.dealerTenpai) roundIdx += 1;
       } else {
-        // ロン・ツモ
         if (h.winner === dealer) {
-          honba += 1; // 親の連荘
+          honba += 1;
         } else {
           roundIdx += 1;
           honba = 0;
@@ -331,44 +469,46 @@
 
     const labelInput = document.getElementById('handLabel');
     if (labelInput) {
-      labelInput.value = formatHandLabel(roundIdx, honba);
+      labelInput.value = formatHandLabel(roundIdx, honba, mode);
     }
 
-    // 南4局が終わったら true を返す
-    return roundIdx >= ROUND_NAMES.length;
+    return roundIdx >= cfg.roundNames.length;
   }
 
-  // 子ツモの「子の支払い」を入力したとき、親の支払いに自動で2倍を入れる
   function autoFillOyaPay() {
     const koVal = Number(document.getElementById('tsumoKoPayKo').value);
     const oyaInput = document.getElementById('tsumoKoPayOya');
-    if (koVal > 0) {
-      oyaInput.value = koVal * 2;
-    } else {
-      oyaInput.value = '';
-    }
-  }
-  
-  // 最終持ち点と順位(0〜3)からポイントを計算
-  function calcPoints(score, rankIdx) {
-    const base = (score - RETURN_SCORE) / 1000;
-    const oka = rankIdx === 0 ? OKA : 0;
-    return Number((base + UMA[rankIdx] + oka).toFixed(1));
+    if (koVal > 0) oyaInput.value = koVal * 2;
+    else oyaInput.value = '';
   }
 
-  let state = JSON.parse(localStorage.getItem('mahjong_mleague_state')) || {
-    names: ['プレイヤー1', 'プレイヤー2', 'プレイヤー3', 'プレイヤー4'],
-    hands: [], // { label, type, winner, loser, riichi: [0,2], scores: [25000,...] }
-    savedGames: [],
-    sessions: [],
-    currentSession: null
-  };
-  if (!state.savedGames) state.savedGames = [];
-  if (!state.savedGames) state.savedGames = [];
-  if (!state.sessions) state.sessions = [];
-  if (state.currentSession === undefined) state.currentSession = null;
+  function toggleSanmaOptions() {
+    const mode = Number(document.getElementById('sessionMode')?.value || 4);
+    const wrap = document.getElementById('sanmaUmaWrap');
+    if (wrap) wrap.style.display = mode === 3 ? 'flex' : 'none';
+    renderAll();
+  }
 
-  // 2. 今日の日付文字列を取得（例: "2026/12/17"）
+  function checkSanmaUmaSum() {
+    const u1 = Number(document.getElementById('sanmaUma1')?.value || 0);
+    const u2 = Number(document.getElementById('sanmaUma2')?.value || 0);
+    const u3 = Number(document.getElementById('sanmaUma3')?.value || 0);
+    const sum = u1 + u2 + u3;
+    const hint = document.getElementById('sanmaUmaSumHint');
+    if (!hint) return;
+    hint.textContent = `合計: ${sum > 0 ? '+' : ''}${sum}`;
+    hint.style.color = sum === 0 ? '#4ade80' : '#f87171';
+  }
+
+  // 最終持ち点と順位(0〜)からポイントを計算
+  function calcPoints(score, rankIdx, mode = getActiveMode(), session = null) {
+    const cfg = getRuleConfig(mode, session);
+    const base = (score - cfg.returnScore) / 1000;
+    const oka = rankIdx === 0 ? cfg.oka : 0;
+    const uma = cfg.uma[rankIdx] ?? 0;
+    return Number((base + uma + oka).toFixed(1));
+  }
+
   function getTodayStr() {
     const d = new Date();
     const y = d.getFullYear();
@@ -377,7 +517,6 @@
     return `${y}/${m}/${day}`;
   }
 
-  // 3. この半荘を保存する関数
   function saveCurrentGame() {
     if (viewingGame) {
       alert('過去の半荘を閲覧中です。「現在の対局に戻る」を押してから保存してください。');
@@ -389,22 +528,30 @@
     }
     if (!confirm('この半荘を終了して履歴に保存し、次の半荘を始めますか？')) return;
 
-    // saveCurrentGame() の中で const today = getTodayStr(); のあたりを以下に差し替え
     if (!state.currentSession) {
       const today = getTodayStr();
       const sameDayCount = state.sessions.filter(s => s.date === today).length;
+      const mode = Number(document.getElementById('sessionMode')?.value || 4);
       state.currentSession = {
         id: Date.now(),
         date: today,
-        title: `${today} セット${sameDayCount + 1}`
+        title: `${today} セット${sameDayCount + 1}`,
+        mode,
+        ...(mode === 3 ? {
+          uma1: Number(document.getElementById('sanmaUma1')?.value || 20),
+          uma2: Number(document.getElementById('sanmaUma2')?.value || 0),
+          uma3: Number(document.getElementById('sanmaUma3')?.value || -20)
+        } : {})
       };
     }
 
     const session = state.currentSession;
+    const mode = session.mode === 3 ? 3 : 4;
+    const cfg = getRuleConfig(mode, session);
     const sameSessionCount = state.savedGames.filter(g => g.sessionId === session.id).length;
     const title = `${session.title} - ${sameSessionCount + 1}半荘目`;
 
-    const lastScores = state.hands[state.hands.length - 1].scores;
+    const lastScores = state.hands[state.hands.length - 1].scores.slice(0, cfg.playerCount);
     const drawCount = state.hands.filter(h => h.type === 'draw').length;
 
     state.savedGames.unshift({
@@ -412,23 +559,22 @@
       sessionId: session.id,
       date: session.date,
       title: title,
-      names: [...state.names],
+      mode: mode,
+      ...(mode === 3 ? { uma1: cfg.uma[0], uma2: cfg.uma[1], uma3: cfg.uma[2] } : {}),
+      names: state.names.slice(0, cfg.playerCount),
       hands: JSON.parse(JSON.stringify(state.hands)),
       totalHands: state.hands.length,
       drawCount: drawCount,
       finalScores: [...lastScores]
     });
 
-
-    // 保存後は次の半荘用に局記録をリセット
     state.hands = [];
     saveState();
-    for (let i = 0; i < 4; i++) document.getElementById('score' + i).value = START_SCORE;
+    for (let i = 0; i < 4; i++) document.getElementById('score' + i).value = cfg.startScore;
     renderAll();
     alert(`「${title}」を保存しました！`);
   }
 
-  // 4. 保存した半荘を画面に読み込んで見直す
   function loadSavedGame(id) {
     const game = state.savedGames.find(g => g.id === id);
     if (!game) return;
@@ -437,13 +583,11 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  // 閲覧モードを終了して現在の対局に戻る
   function exitViewingMode() {
     viewingGame = null;
     renderAll();
   }
 
-  // 5. 保存した半荘を削除
   function deleteSavedGame(id) {
     if (!confirm('この保存データを削除しますか？')) return;
     state.savedGames = state.savedGames.filter(g => g.id !== id);
@@ -451,7 +595,6 @@
     renderSavedGames();
   }
 
-  // 6. 保存した半荘一覧の描画
   function renderSavedGames() {
     const wrap = document.getElementById('savedGamesList');
     if (!state.savedGames.length) {
@@ -460,11 +603,13 @@
     }
 
     wrap.innerHTML = state.savedGames.map(g => {
-      const summaryText = g.names.map((n, i) => `${n}: ${g.finalScores[i].toLocaleString()}`).join(' / ');
+      const m = g.mode === 3 ? 3 : 4;
+      const badge = m === 3 ? '<span style="font-size:0.7rem; background:#334155; padding:1px 6px; border-radius:4px; margin-left:6px;">3麻</span>' : '';
+      const summaryText = g.names.slice(0, m).map((n, i) => `${n}: ${g.finalScores[i].toLocaleString()}`).join(' / ');
       return `
         <div style="background:#0f172a; padding:10px 12px; border-radius:8px; border:1px solid #334155; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <div>
-            <div style="font-weight:bold; font-size:0.95rem;">${g.title} <span style="font-size:0.8rem; color:var(--muted);">(${g.totalHands}局 / 流局${g.drawCount})</span></div>
+            <div style="font-weight:bold; font-size:0.95rem;">${g.title}${badge} <span style="font-size:0.8rem; color:var(--muted);">(${g.totalHands}局 / 流局${g.drawCount})</span></div>
             <div style="font-size:0.8rem; color:var(--muted); margin-top:2px;">${summaryText}</div>
           </div>
           <div style="display:flex; gap:6px;">
@@ -475,8 +620,6 @@
       `;
     }).join('');
   }
-  let chart = null;
-  let viewingGame = null; // nullなら通常の対局中、値があれば過去データを閲覧中
 
   function saveState() {
     localStorage.setItem('mahjong_mleague_state', JSON.stringify(state));
@@ -501,11 +644,37 @@
     const title = prompt('セット名を入力してください', defaultTitle);
     if (!title) return;
 
+    const mode = Number(document.getElementById('sessionMode')?.value || 4);
+    let uma1 = 20, uma2 = 0, uma3 = -20;
+
+    if (mode === 3) {
+      uma1 = Number(document.getElementById('sanmaUma1')?.value || 0);
+      uma2 = Number(document.getElementById('sanmaUma2')?.value || 0);
+      uma3 = Number(document.getElementById('sanmaUma3')?.value || 0);
+
+      if (uma1 + uma2 + uma3 !== 0) {
+        if (!confirm(`ウマの合計が ${uma1 + uma2 + uma3} です。このままセットを開始しますか？`)) {
+          return;
+        }
+      }
+    }
+
     state.currentSession = {
       id: Date.now(),
       date: today,
-      title: title.trim()
+      title: title.trim(),
+      mode,
+      ...(mode === 3 ? { uma1, uma2, uma3 } : {})
     };
+
+    const cfg = getRuleConfig(mode, state.currentSession);
+    if (state.hands.length === 0) {
+      for (let i = 0; i < 4; i++) {
+        const input = document.getElementById('score' + i);
+        if (input) input.value = cfg.startScore;
+      }
+    }
+
     saveState();
     renderAll();
   }
@@ -531,7 +700,10 @@
     const prevVal = scopeSelect.value;
 
     if (state.currentSession) {
-      statusEl.innerHTML = `現在のセット: <span style="color:var(--accent);">${state.currentSession.title}</span>`;
+      const mLabel = state.currentSession.mode === 3
+        ? ` [3麻 / ウマ ${state.currentSession.uma1 ?? 20},${state.currentSession.uma2 ?? 0},${state.currentSession.uma3 ?? -20}]`
+        : ' [4麻]';
+      statusEl.innerHTML = `現在のセット: <span style="color:var(--accent);">${state.currentSession.title}${mLabel}</span>`;
       startBtn.disabled = true;
       startBtn.style.opacity = '0.5';
       endBtn.disabled = false;
@@ -544,19 +716,19 @@
       endBtn.style.opacity = '0.5';
     }
 
-    // トータル成績の選択肢を組み立て
     let options = '';
     if (state.currentSession) {
-      options += `<option value="current">進行中: ${state.currentSession.title}</option>`;
+      const m = state.currentSession.mode === 3 ? '3麻' : '4麻';
+      options += `<option value="current">進行中: ${state.currentSession.title} [${m}]</option>`;
     }
-    options += state.sessions.map(s => `<option value="s:${s.id}">${s.title}</option>`).join('');
+    options += state.sessions.map(s => {
+      const m = s.mode === 3 ? '3麻' : '4麻';
+      return `<option value="s:${s.id}">${s.title} [${m}]</option>`;
+    }).join('');
     options += `<option value="all">全期間（通算）</option>`;
+    options += `<option value="all:4">全期間（4麻のみ）</option>`;
+    options += `<option value="all:3">全期間（3麻のみ）</option>`;
     scopeSelect.innerHTML = options;
-
-    // 前の選択を維持（なければ先頭）
-    if ([...scopeSelect.options].some(o => o.value === prevVal)) {
-      scopeSelect.value = prevVal;
-    }
   }
 
   function toggleResultFields() {
@@ -572,24 +744,31 @@
     document.getElementById('tsumoOyaWrap').style.display = (type === 'tsumo' && isOyaWin) ? 'block' : 'none';
     document.getElementById('tsumoKoWrap').style.display = (type === 'tsumo' && !isOyaWin) ? 'block' : 'none';
     document.getElementById('drawTenpaiWrap').style.display = type === 'draw' ? 'block' : 'none';
+    const quickWrap = document.getElementById('quickPointButtons');
+    if (quickWrap) quickWrap.style.display = type === 'draw' ? 'none' : 'flex';
   }
 
   function populatePlayerControls() {
+    const n = getActiveMode();
     const winner = document.getElementById('winner');
     const loser = document.getElementById('loser');
     const riichiGroup = document.getElementById('riichiGroup');
+    const tenpaiGroup = document.getElementById('tenpaiGroup');
     const prevW = winner.value, prevL = loser.value;
 
     winner.innerHTML = '';
     loser.innerHTML = '';
     riichiGroup.innerHTML = '';
-    const tenpaiGroup = document.getElementById('tenpaiGroup');
     if (tenpaiGroup) tenpaiGroup.innerHTML = '';
 
-    state.names.forEach((name, i) => {
-      document.getElementById('name' + i).value = name;
+    for (let i = 0; i < 4; i++) {
+      document.getElementById('name' + i).value = state.names[i];
       const scoreLabel = document.getElementById('scoreLabel' + i);
-      if (scoreLabel) scoreLabel.textContent = name;
+      if (scoreLabel) scoreLabel.textContent = state.names[i];
+    }
+
+    for (let i = 0; i < n; i++) {
+      const name = state.names[i];
       winner.innerHTML += `<option value="${i}">${name}</option>`;
       loser.innerHTML += `<option value="${i}">${name}</option>`;
       riichiGroup.innerHTML += `
@@ -602,15 +781,31 @@
             <input type="checkbox" id="tenpai${i}" value="${i}" /> ${name}
           </label>`;
       }
-    });
+    }
 
-    if (prevW) winner.value = prevW;
-    if (prevL) loser.value = prevL;
+    if (prevW !== '' && Number(prevW) < n) winner.value = prevW;
+    if (prevL !== '' && Number(prevL) < n) loser.value = prevL;
   }
 
   function addHand() {
     const errEl = document.getElementById('formError');
     errEl.textContent = '';
+
+    if (isScoresUnchangedFromPrev()) {
+      const type = document.getElementById('resultType').value;
+      const hasInput =
+        (type === 'ron' && document.getElementById('ronPoint').value) ||
+        (type === 'tsumo' && (document.getElementById('tsumoOyaPoint').value || document.getElementById('tsumoKoPayKo').value)) ||
+        type === 'draw';
+      if (hasInput) {
+        applyAutoScore();
+        if (errEl.textContent) return; // 計算エラーがあれば止める
+      }
+    }
+
+    const mode = getActiveMode();
+    const cfg = getRuleConfig(mode);
+    const n = cfg.playerCount;
 
     const label = document.getElementById('handLabel').value.trim() || `${state.hands.length + 1}局目`;
     const type = document.getElementById('resultType').value;
@@ -623,22 +818,21 @@
     }
 
     const riichi = [];
-    for (let i = 0; i < 4; i++) {
-      if (document.getElementById('riichi' + i).checked) riichi.push(i);
+    for (let i = 0; i < n; i++) {
+      if (document.getElementById('riichi' + i)?.checked) riichi.push(i);
     }
 
-    // addHand() の中、sum をチェックしている部分を以下に差し替え
     const prevKyotaku = getCurrentKyotaku();
     const expectedKyotaku = type === 'draw' ? prevKyotaku + (riichi.length * 1000) : 0;
-    const expectedTotal = TOTAL_POINTS - expectedKyotaku;
+    const expectedTotal = cfg.totalPoints - expectedKyotaku;
 
-    const scores = [0, 1, 2, 3].map(i => Number(document.getElementById('score' + i).value));
+    const scores = [];
+    for (let i = 0; i < n; i++) scores.push(Number(document.getElementById('score' + i).value));
     const sum = scores.reduce((a, b) => a + b, 0);
     if (sum !== expectedTotal) {
       const diff = expectedTotal - sum;
       errEl.textContent = `持ち点の合計が ${sum.toLocaleString()} 点です（供託 ${expectedKyotaku.toLocaleString()}点 を除く期待値 ${expectedTotal.toLocaleString()}点 から ${diff > 0 ? '+' : ''}${diff.toLocaleString()}点 ズレています）。`;
       return;
-
     }
 
     const { dealer } = getCurrentRoundInfo();
@@ -646,9 +840,9 @@
     state.hands.push({ label, type, winner, loser, riichi, scores, dealerTenpai });
     saveState();
 
-    // 次の入力をしやすくする
-    for (let i = 0; i < 4; i++) {
-      document.getElementById('riichi' + i).checked = false;
+    for (let i = 0; i < n; i++) {
+      const r = document.getElementById('riichi' + i);
+      if (r) r.checked = false;
       const t = document.getElementById('tenpai' + i);
       if (t) t.checked = false;
     }
@@ -659,7 +853,6 @@
 
     renderAll();
 
-    // 南4局終了条件を満たしたら保存を確認
     const isFinished = updateNextHandLabel();
     if (isFinished) {
       saveCurrentGame();
@@ -676,38 +869,46 @@
     if (!confirm('現在の対局記録をすべて削除しますか？')) return;
     state.hands = [];
     saveState();
-    for (let i = 0; i < 4; i++) document.getElementById('score' + i).value = START_SCORE;
+    const cfg = getRuleConfig(getActiveMode());
+    for (let i = 0; i < 4; i++) document.getElementById('score' + i).value = cfg.startScore;
     renderAll();
   }
 
   function renderSummary() {
     const { names, hands } = getDisplayData();
+    const mode = getActiveMode();
+    const cfg = getRuleConfig(mode);
+    const n = cfg.playerCount;
+
     document.getElementById('totalHands').textContent = hands.length;
     const drawCount = hands.filter(h => h.type === 'draw').length;
     document.getElementById('totalDraws').textContent = drawCount;
     const kyotakuEl = document.getElementById('currentKyotaku');
     if (kyotakuEl) kyotakuEl.textContent = getCurrentKyotaku(hands).toLocaleString();
 
-    const stats = [0, 1, 2, 3].map(i => ({
-      i,
-      name: names[i],
-      score: hands.length ? hands[hands.length - 1].scores[i] : START_SCORE,
-      riichi: 0,
-      win: 0,
-      dealIn: 0
-    }));
+    const stats = [];
+    for (let i = 0; i < n; i++) {
+      stats.push({
+        i,
+        name: names[i],
+        score: hands.length ? hands[hands.length - 1].scores[i] : cfg.startScore,
+        riichi: 0,
+        win: 0,
+        dealIn: 0
+      });
+    }
 
     hands.forEach(h => {
-      h.riichi.forEach(p => stats[p].riichi++);
-      if (h.winner !== null) stats[h.winner].win++;
-      if (h.loser !== null) stats[h.loser].dealIn++;
+      (h.riichi || []).forEach(p => { if (stats[p]) stats[p].riichi++; });
+      if (h.winner !== null && stats[h.winner]) stats[h.winner].win++;
+      if (h.loser !== null && stats[h.loser]) stats[h.loser].dealIn++;
     });
-    // 着順ソート（同点は起家順）
+
     const ranked = [...stats].sort((a, b) => b.score - a.score || a.i - b.i);
 
     const tbody = document.getElementById('summaryBody');
     tbody.innerHTML = ranked.map((p, idx) => {
-      const pt = calcPoints(p.score, idx);
+      const pt = calcPoints(p.score, idx, mode);
       const ptColor = pt > 0 ? '#4ade80' : pt < 0 ? '#f87171' : 'var(--text)';
       const ptText = pt > 0 ? `+${pt.toFixed(1)}` : pt.toFixed(1);
 
@@ -727,16 +928,21 @@
 
   function renderChart() {
     const { names, hands } = getDisplayData();
+    const cfg = getRuleConfig(getActiveMode());
+    const n = cfg.playerCount;
     const labels = ['開始', ...hands.map(h => h.label)];
-    const datasets = [0, 1, 2, 3].map(i => ({
-      label: names[i],
-      data: [START_SCORE, ...hands.map(h => h.scores[i])],
-      borderColor: COLORS[i],
-      backgroundColor: COLORS[i],
-      tension: 0.2,
-      borderWidth: 2.5,
-      pointRadius: 3
-    }));
+    const datasets = [];
+    for (let i = 0; i < n; i++) {
+      datasets.push({
+        label: names[i],
+        data: [cfg.startScore, ...hands.map(h => h.scores[i])],
+        borderColor: COLORS[i],
+        backgroundColor: COLORS[i],
+        tension: 0.2,
+        borderWidth: 2.5,
+        pointRadius: 3
+      });
+    }
 
     const ctx = document.getElementById('scoreChart').getContext('2d');
     if (chart) chart.destroy();
@@ -784,13 +990,8 @@
 
   function renderTotalStats() {
     const scope = document.getElementById('totalScope')?.value || 'all';
-    let targetGames = state.savedGames;
-    if (scope === 'current' && state.currentSession) {
-      targetGames = state.savedGames.filter(g => g.sessionId === state.currentSession.id);
-    } else if (scope.startsWith('s:')) {
-      const sid = Number(scope.slice(2));
-      targetGames = state.savedGames.filter(g => g.sessionId === sid);
-    }
+    const targetGames = getFilteredTotalGames(scope);
+    updateDeleteSessionBtn();
 
     const tbody = document.getElementById('totalStatsBody');
     if (!targetGames.length) {
@@ -801,41 +1002,40 @@
     const totals = {};
 
     targetGames.forEach(game => {
-      // 各半荘の着順・ポイントを計算（同点は起家順）
-      const ranked = game.names.map((name, i) => ({
-        i,
-        name,
-        score: game.finalScores[i],
-        riichi: 0,
-        win: 0,
-        dealIn: 0
+      const mode = game.mode === 3 ? 3 : 4;
+      const n = mode;
+      const ranked = game.names.slice(0, n).map((name, i) => ({
+        i, name, score: game.finalScores[i], riichi: 0, win: 0, dealIn: 0
       }));
 
       (game.hands || []).forEach(h => {
-        (h.riichi || []).forEach(p => ranked[p].riichi++);
-        if (h.winner !== null) ranked[h.winner].win++;
-        if (h.loser !== null) ranked[h.loser].dealIn++;
+        (h.riichi || []).forEach(p => { if (ranked[p]) ranked[p].riichi++; });
+        if (h.winner !== null && ranked[h.winner]) ranked[h.winner].win++;
+        if (h.loser !== null && ranked[h.loser]) ranked[h.loser].dealIn++;
       });
 
+      const handCount = (game.hands || []).length;
       ranked.sort((a, b) => b.score - a.score || a.i - b.i);
 
       ranked.forEach((p, rankIdx) => {
         if (!totals[p.name]) {
-          totals[p.name] = { name: p.name, games: 0, points: 0, rankSum: 0, first: 0, last: 0, win: 0, dealIn: 0 };
+          totals[p.name] = { name: p.name, games: 0, points: 0, rankSum: 0, first: 0, last: 0, win: 0, dealIn: 0 , riichi: 0, totalHands: 0};
         }
         const t = totals[p.name];
         t.games += 1;
-        t.points += calcPoints(p.score, rankIdx);
+        t.points += calcPoints(p.score, rankIdx, mode, game);
         t.rankSum += rankIdx + 1;
         if (rankIdx === 0) t.first += 1;
-        if (rankIdx === 3) t.last += 1;
+        if (rankIdx === n - 1) t.last += 1;
         t.win += p.win;
         t.dealIn += p.dealIn;
+        t.riichi += p.riichi;
+        t.totalHands += handCount;
       });
     });
 
-    // 累計ポイント順にソート
     const sorted = Object.values(totals).sort((a, b) => b.points - a.points);
+    const fmtRate = (cnt, total) => total > 0 ? `${(cnt / total * 100).toFixed(1)}%` : '-';
 
     tbody.innerHTML = sorted.map(t => {
       const pt = Number(t.points.toFixed(1));
@@ -845,23 +1045,27 @@
       return `
         <tr>
           <td><strong>${t.name}</strong></td>
-          <td>${t.games}</td>
+          <td>${t.games}<span style="font-size:0.8rem; color:var(--muted);">(${t.totalHands}局)</span></td>
           <td style="color:${ptColor}; font-weight:bold;">${ptText}</td>
           <td>${avgRank}</td>
           <td>${t.first}回</td>
           <td>${t.last}回</td>
-          <td>${t.win} / ${t.dealIn}</td>
+          <td style="font-size:0.8rem;">
+            リーチ ${t.riichi}回 (${fmtRate(t.riichi, t.totalHands)})<br>
+            和了 ${t.win}回 (${fmtRate(t.win, t.totalHands)})<br>
+            放銃 ${t.dealIn}回 (${fmtRate(t.dealIn, t.totalHands)})<br>
+          </td>
         </tr>
       `;
     }).join('');
   }
 
-  // 現在の局番号(roundIdx)と本場数(honba)を計算して返す
   function getCurrentRoundInfo() {
+    const n = getActiveMode();
     let roundIdx = 0;
     let honba = 0;
     state.hands.forEach(h => {
-      const dealer = roundIdx % 4;
+      const dealer = roundIdx % n;
       if (h.type === 'draw') {
         honba += 1;
         if (!h.dealerTenpai) roundIdx += 1;
@@ -874,20 +1078,15 @@
         }
       }
     });
-    return { roundIdx, honba, dealer: roundIdx % 4 };
+    return { roundIdx, honba, dealer: roundIdx % n };
   }
 
-  // 現在、場に出ている供託（リーチ棒の合計点数）を計算して返す
-  function getCurrentKyotaku() {
+  function getCurrentKyotaku(hands = state.hands) {
     let kyotaku = 0;
-    state.hands.forEach(h => {
+    hands.forEach(h => {
       const riichiCount = (h.riichi || []).length;
-      if (h.type === 'draw') {
-        kyotaku += riichiCount * 1000;
-      } else {
-        // 和了があれば供託はすべて和了者が回収するので 0 に戻る
-        kyotaku = 0;
-      }
+      if (h.type === 'draw') kyotaku += riichiCount * 1000;
+      else kyotaku = 0;
     });
     return kyotaku;
   }
@@ -896,10 +1095,13 @@
     const errEl = document.getElementById('formError');
     errEl.textContent = '';
 
-    // ベースになる直前の持ち点（1局目なら25000点）
+    const mode = getActiveMode();
+    const cfg = getRuleConfig(mode);
+    const n = cfg.playerCount;
+
     const baseScores = state.hands.length
       ? [...state.hands[state.hands.length - 1].scores]
-      : [START_SCORE, START_SCORE, START_SCORE, START_SCORE];
+      : Array(n).fill(cfg.startScore);
 
     const type = document.getElementById('resultType').value;
     const winner = Number(document.getElementById('winner').value);
@@ -907,16 +1109,14 @@
     const { honba, dealer } = getCurrentRoundInfo();
     const nextScores = [...baseScores];
 
-    // 1. 今回のリーチした人から1,000点ずつ引く
     const riichiPlayers = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < n; i++) {
       if (document.getElementById('riichi' + i)?.checked) {
         riichiPlayers.push(i);
         nextScores[i] -= 1000;
       }
     }
 
-    // 2. 和了（ロン・ツモ）なら、前局までの供託＋今回のリーチ棒を和了者にプラス
     const currentKyotaku = getCurrentKyotaku();
     if (type !== 'draw') {
       nextScores[winner] += currentKyotaku + (riichiPlayers.length * 1000);
@@ -938,19 +1138,19 @@
 
     } else if (type === 'tsumo') {
       if (winner === dealer) {
-        // 親ツモ
+        // 親ツモ（サンマはツモ損ありで子2人分、ヨンマは子3人分）
         const pt = Number(document.getElementById('tsumoOyaPoint').value);
         if (!pt) {
           errEl.textContent = '子1人あたりの支払い点を入力してください。';
           return;
         }
         const pay = pt + honba * 100;
-        for (let i = 0; i < 4; i++) {
-          if (i === winner) nextScores[i] += pay * 3;
+        for (let i = 0; i < n; i++) {
+          if (i === winner) nextScores[i] += pay * (n - 1);
           else nextScores[i] -= pay;
         }
       } else {
-        // 子ツモ
+        // 子ツモ（サンマはツモ損ありで子1人＋親1人、ヨンマは子2人＋親1人）
         const ptKo = Number(document.getElementById('tsumoKoPayKo').value);
         const ptOya = Number(document.getElementById('tsumoKoPayOya').value);
         if (!ptKo || !ptOya) {
@@ -959,8 +1159,8 @@
         }
         const payKo = ptKo + honba * 100;
         const payOya = ptOya + honba * 100;
-        for (let i = 0; i < 4; i++) {
-          if (i === winner) nextScores[i] += (payKo * 2 + payOya);
+        for (let i = 0; i < n; i++) {
+          if (i === winner) nextScores[i] += (payKo * (n - 2) + payOya);
           else if (i === dealer) nextScores[i] -= payOya;
           else nextScores[i] -= payKo;
         }
@@ -968,44 +1168,32 @@
 
     } else if (type === 'draw') {
       const tenpaiPlayers = [];
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < n; i++) {
         if (document.getElementById('tenpai' + i)?.checked) tenpaiPlayers.push(i);
       }
       const count = tenpaiPlayers.length;
-      if (count > 0 && count < 4) {
-        const gain = 3000 / count;
-        const loss = 3000 / (4 - count);
-        for (let i = 0; i < 4; i++) {
+      if (count > 0 && count < n) {
+        const gain = cfg.notenPool / count;
+        const loss = cfg.notenPool / (n - count);
+        for (let i = 0; i < n; i++) {
           if (tenpaiPlayers.includes(i)) nextScores[i] += gain;
           else nextScores[i] -= loss;
         }
       }
-      // 親がテンパイしているかを既存のチェックボックスにも自動反映
-      const dealerTenpaiEl = document.getElementById('dealerTenpai');
-      if (dealerTenpaiEl) dealerTenpaiEl.checked = tenpaiPlayers.includes(dealer);
     }
 
-    // 4人の持ち点入力欄に反映
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < n; i++) {
       document.getElementById('score' + i).value = nextScores[i];
     }
   }
 
-  // 現在画面に表示する対象の names と hands を取得
   function getDisplayData() {
     if (viewingGame) {
-      return {
-        names: viewingGame.names,
-        hands: viewingGame.hands
-      };
+      return { names: viewingGame.names, hands: viewingGame.hands };
     }
-    return {
-      names: state.names,
-      hands: state.hands
-    };
+    return { names: state.names, hands: state.hands };
   }
 
-  // クリップボードへコピーする共通関数（スマホ・古いブラウザ対応のフォールバック付き）
   function copyText(text, successMsg) {
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(() => {
@@ -1032,26 +1220,30 @@
     ta.remove();
   }
 
-  // ① 半荘（対局サマリー）の結果をコピー
   function copySummaryToClipboard() {
     const { names, hands } = getDisplayData();
+    const mode = getActiveMode();
+    const cfg = getRuleConfig(mode);
+    const n = cfg.playerCount;
     const title = viewingGame ? viewingGame.title : (state.currentSession ? `${state.currentSession.title}（進行中）` : '対局結果');
     const drawCount = hands.filter(h => h.type === 'draw').length;
 
-    const stats = [0, 1, 2, 3].map(i => ({
-      i,
-      name: names[i],
-      score: hands.length ? hands[hands.length - 1].scores[i] : START_SCORE
-    }));
+    const stats = [];
+    for (let i = 0; i < n; i++) {
+      stats.push({
+        i, name: names[i],
+        score: hands.length ? hands[hands.length - 1].scores[i] : cfg.startScore
+      });
+    }
     const ranked = [...stats].sort((a, b) => b.score - a.score || a.i - b.i);
 
     const lines = [
-      `🀄 ${title}`,
+      `🀄 ${title}${mode === 3 ? '（3麻）' : ''}`,
       `（${hands.length}局 / 流局${drawCount}回）`,
       '--------------------'
     ];
     ranked.forEach((p, idx) => {
-      const pt = calcPoints(p.score, idx);
+      const pt = calcPoints(p.score, idx, mode);
       const ptText = pt > 0 ? `+${pt.toFixed(1)}` : pt.toFixed(1);
       lines.push(`${idx + 1}着 ${p.name}: ${p.score.toLocaleString()} (${ptText})`);
     });
@@ -1059,19 +1251,11 @@
     copyText(lines.join('\n'), '半荘の結果をコピーしました！');
   }
 
-  // ② トータル成績（セット／通算）をコピー
   function copyTotalStatsToClipboard() {
     const scopeEl = document.getElementById('totalScope');
     const scope = scopeEl?.value || 'all';
     const scopeLabel = scopeEl?.options[scopeEl.selectedIndex]?.text || '全期間（通算）';
-
-    let targetGames = state.savedGames;
-    if (scope === 'current' && state.currentSession) {
-      targetGames = state.savedGames.filter(g => g.sessionId === state.currentSession.id);
-    } else if (scope.startsWith('s:')) {
-      const sid = Number(scope.slice(2));
-      targetGames = state.savedGames.filter(g => g.sessionId === sid);
-    }
+    const targetGames = getFilteredTotalGames(scope);
 
     if (!targetGames.length) {
       alert('コピーする保存データがありません。');
@@ -1080,7 +1264,8 @@
 
     const totals = {};
     targetGames.forEach(game => {
-      const ranked = game.names.map((name, i) => ({
+      const mode = game.mode === 3 ? 3 : 4;
+      const ranked = game.names.slice(0, mode).map((name, i) => ({
         i, name, score: game.finalScores[i]
       })).sort((a, b) => b.score - a.score || a.i - b.i);
 
@@ -1089,7 +1274,7 @@
           totals[p.name] = { name: p.name, games: 0, points: 0, rankSum: 0, first: 0 };
         }
         totals[p.name].games += 1;
-        totals[p.name].points += calcPoints(p.score, rankIdx);
+        totals[p.name].points += calcPoints(p.score, rankIdx, mode, game);
         totals[p.name].rankSum += rankIdx + 1;
         if (rankIdx === 0) totals[p.name].first += 1;
       });
@@ -1111,13 +1296,11 @@
     copyText(lines.join('\n'), 'トータル成績をコピーしました！');
   }
 
-  // 「セット削除」ボタンの有効/無効を切り替え（「全期間」のときは無効）
   function updateDeleteSessionBtn() {
     const scope = document.getElementById('totalScope')?.value || 'all';
     const btn = document.getElementById('deleteSessionBtn');
     if (!btn) return;
-
-    if (scope === 'all') {
+    if (scope.startsWith('all')) {
       btn.disabled = true;
       btn.style.opacity = '0.4';
       btn.style.cursor = 'not-allowed';
@@ -1128,11 +1311,10 @@
     }
   }
 
-  // プルダウンで選択中のセット（と、そのセット内の半荘）を一括削除
   function deleteSelectedSession() {
     const scopeEl = document.getElementById('totalScope');
     const scope = scopeEl?.value || 'all';
-    if (scope === 'all') return;
+    if (scope.startsWith('all')) return;
 
     let targetId = null;
     let targetTitle = '';
@@ -1153,27 +1335,53 @@
       return;
     }
 
-    // セット内の半荘を削除
     state.savedGames = state.savedGames.filter(g => g.sessionId !== targetId);
-
-    // 閲覧モードで表示中の半荘が消える場合は閲覧モードを解除
-    if (viewingGame && viewingGame.sessionId === targetId) {
-      viewingGame = null;
-    }
-
-    // セット本体を削除
-    if (scope === 'current') {
-      state.currentSession = null;
-    } else {
-      state.sessions = state.sessions.filter(s => s.id !== targetId);
-    }
+    if (viewingGame && viewingGame.sessionId === targetId) viewingGame = null;
+    if (scope === 'current') state.currentSession = null;
+    else state.sessions = state.sessions.filter(s => s.id !== targetId);
 
     saveState();
     renderAll();
     alert(`「${targetTitle}」を削除しました。`);
   }
 
+  // トータル成績のプルダウン選択に応じて対象半荘を絞り込む
+  function getFilteredTotalGames(scope) {
+    if (scope === 'current' && state.currentSession) {
+      return state.savedGames.filter(g => g.sessionId === state.currentSession.id);
+    }
+    if (scope.startsWith('s:')) {
+      const sid = Number(scope.slice(2));
+      return state.savedGames.filter(g => g.sessionId === sid);
+    }
+    if (scope === 'all:4') {
+      return state.savedGames.filter(g => (g.mode === 3 ? 3 : 4) === 4);
+    }
+    if (scope === 'all:3') {
+      return state.savedGames.filter(g => g.mode === 3);
+    }
+    return state.savedGames; // 'all'
+  }
+
+  // 前局と同じ持ち点（＝反映ボタン押し忘れ）のまま記録を押したら、自動計算を走らせる
+  function isScoresUnchangedFromPrev() {
+    const mode = getActiveMode();
+    const cfg = getRuleConfig(mode);
+    const n = cfg.playerCount;
+    const prevScores = state.hands.length
+      ? state.hands[state.hands.length - 1].scores
+      : Array(n).fill(cfg.startScore);
+
+    for (let i = 0; i < n; i++) {
+      if (Number(document.getElementById('score' + i).value) !== prevScores[i]) {
+        return false; // すでに手で修正 or 反映済み
+      }
+    }
+    return true;
+  }
+
   function renderAll() {
+    applyModeUI();
     const banner = document.getElementById('viewingBanner');
     const viewingText = document.getElementById('viewingText');
     const inputCard = document.getElementById('handInputCard');
@@ -1201,5 +1409,3 @@
 
   renderAll();
 </script>
-</body>
-</html>

@@ -98,6 +98,28 @@
       min-width: 600px;       /* これより狭くなったら横スクロールさせる */
       white-space: nowrap;    /* 文字や数字が縦に折り返されるのを防ぐ */
     }
+    /* 副露・リーチ・和了・放銃の縦ラインを揃える */
+    .rate-grid {
+      display: grid;
+      grid-template-columns: auto auto auto; /* ラベル / 回数 / (%) */
+      gap: 2px 8px;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums; /* 数字の横幅を統一 */
+      width: fit-content;
+      margin: 0 auto; /* セルの中で中央に配置 */
+    }
+    .rate-grid .r-label {
+      text-align: left;
+      color: var(--muted);
+    }
+    .rate-grid .r-count {
+      text-align: right;
+      font-weight: bold;
+    }
+    .rate-grid .r-pct {
+      text-align: right;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
@@ -1085,11 +1107,13 @@
           <td>${avgRank}</td>
           <td>${t.first}回</td>
           <td>${t.last}回</td>
-          <td style="font-size:0.8rem;">
-            副露${t.furo}回 (${fmtRate(t.furo, t.totalHands)})<br>
-            リーチ ${t.riichi}回 (${fmtRate(t.riichi, t.totalHands)})<br>
-            和了 ${t.win}回 (${fmtRate(t.win, t.totalHands)})<br>
-            放銃 ${t.dealIn}回 (${fmtRate(t.dealIn, t.totalHands)})<br>
+          <td>
+            <div class="rate-grid">
+              <span class="r-label">副露</span><span class="r-count">${t.furo}回</span><span class="r-pct">(${fmtRate(t.furo, t.totalHands)})</span>
+              <span class="r-label">リーチ</span><span class="r-count">${t.riichi}回</span><span class="r-pct">(${fmtRate(t.riichi, t.totalHands)})</span>
+              <span class="r-label">和了</span><span class="r-count">${t.win}回</span><span class="r-pct">(${fmtRate(t.win, t.totalHands)})</span>
+              <span class="r-label">放銃</span><span class="r-count">${t.dealIn}回</span><span class="r-pct">(${fmtRate(t.dealIn, t.totalHands)})</span>
+            </div>
           </td>
         </tr>
       `;

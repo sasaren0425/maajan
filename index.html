@@ -112,12 +112,14 @@
       text-align: left;
       color: var(--text);
     }
-    .rate-grid .r-count {
+　　.rate-grid .r-pct {
       text-align: right;
       font-weight: bold;
+      color: var(--text);
     }
-    .rate-grid .r-pct {
+    .rate-grid .r-count {
       text-align: right;
+      font-size: 0.8rem;
       color: var(--muted);
     }
   </style>
@@ -343,8 +345,8 @@
             <th>半荘数(総局数)</th>
             <th>累計Pt</th>
             <th>平均着順</th>
-            <th>トップ</th>
-            <th>ラス</th>
+            <th>トップ率</th>
+         　 <th>ラス率</th>
             <th>副露 / リーチ / 和了 / 放銃</th>
           </tr>
         </thead>
@@ -1105,14 +1107,14 @@
           <td>${t.games}<span style="font-size:0.8rem; color:var(--muted);">(${t.totalHands}局)</span></td>
           <td style="color:${ptColor}; font-weight:bold;">${ptText}</td>
           <td>${avgRank}</td>
-          <td>${t.first}回</td>
-          <td>${t.last}回</td>
+          <td>${fmtRate(t.first, t.games)}<span style="font-size:0.8rem; color:var(--muted);">(${t.first}回)</span></td>
+          <td>${fmtRate(t.last, t.games)}<span style="font-size:0.8rem; color:var(--muted);">(${t.last}回)</span></td>
           <td>
             <div class="rate-grid">
-              <span class="r-label">副露</span><span class="r-count">${t.furo}回</span><span class="r-pct">(${fmtRate(t.furo, t.totalHands)})</span>
-              <span class="r-label">リーチ</span><span class="r-count">${t.riichi}回</span><span class="r-pct">(${fmtRate(t.riichi, t.totalHands)})</span>
-              <span class="r-label">和了</span><span class="r-count">${t.win}回</span><span class="r-pct">(${fmtRate(t.win, t.totalHands)})</span>
-              <span class="r-label">放銃</span><span class="r-count">${t.dealIn}回</span><span class="r-pct">(${fmtRate(t.dealIn, t.totalHands)})</span>
+              <span class="r-label">副露</span><span class="r-pct">${fmtRate(t.furo, t.totalHands)}</span><span class="r-count">(${t.furo}回)</span>
+              <span class="r-label">リーチ</span><span class="r-pct">${fmtRate(t.riichi, t.totalHands)}</span><span class="r-count">(${t.riichi}回)</span>
+              <span class="r-label">和了</span><span class="r-pct">${fmtRate(t.win, t.totalHands)}</span><span class="r-count">(${t.win}回)</span>
+              <span class="r-label">放銃</span><span class="r-pct">${fmtRate(t.dealIn, t.totalHands)}</span><span class="r-count">(${t.dealIn}回)</span>
             </div>
           </td>
         </tr>

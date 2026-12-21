@@ -542,10 +542,10 @@
   // 最終持ち点と順位(0〜)からポイントを計算
   function calcPoints(score, rankIdx, mode = getActiveMode(), session = null) {
     const cfg = getRuleConfig(mode, session);
-    const base = (score - cfg.returnScore) / 1000;
+    const base = round56(score - cfg.returnScore);
     const oka = rankIdx === 0 ? cfg.oka : 0;
     const uma = cfg.uma[rankIdx] ?? 0;
-    return Number((base + uma + oka).toFixed(1));
+    return base + uma + oka;
   }
 
   function getTodayStr() {
@@ -835,6 +835,12 @@
     if (prevL !== '' && Number(prevL) < n) loser.value = prevL;
   }
 
+  function round56(rawDiff) {
+    const abs = Math.abs(rawDiff);
+    const roundedAbs = Math.floor((abs + 400) / 1000);
+    return rawDiff < 0 ? -roundedAbs : roundedAbs;
+  }
+
   function addHand() {
     const errEl = document.getElementById('formError');
     errEl.textContent = '';
@@ -964,10 +970,20 @@
     const ranked = [...stats].sort((a, b) => b.score - a.score || a.i - b.i);
 
     const tbody = document.getElementById('summaryBody');
+    const pts = [];
+    let othersSum = 0;
+    for (let i = 1; i < ranked.length; i++) {
+      pts[i] = calcPoints(ranked[i].score, i, mode);
+      othersSum += pts[i];
+    }
+    if (ranked.length > 0) {
+      pts[0] = -othersSum;
+    }
+
     tbody.innerHTML = ranked.map((p, idx) => {
-      const pt = calcPoints(p.score, idx, mode);
+      const pt = pts[idx];
       const ptColor = pt > 0 ? '#4ade80' : pt < 0 ? '#f87171' : 'var(--text)';
-      const ptText = pt > 0 ? `+${pt.toFixed(1)}` : pt.toFixed(1);
+      const ptText = pt > 0 ? `+${pt.toFixed(0)}` : pt.toFixed(0);
 
       return `
         <tr>
@@ -1075,13 +1091,24 @@
       const handCount = (game.hands || []).length;
       ranked.sort((a, b) => b.score - a.score || a.i - b.i);
 
+      // 2着以下を五捨六入で先に計算し、1着に「-(2着以下の合計)」を入れて端数＋オカを総取りさせる
+      const pts = [];
+      let othersSum = 0;
+      for (let i = 1; i < ranked.length; i++) {
+        pts[i] = calcPoints(ranked[i].score, i, mode, game);
+        othersSum += pts[i];
+      }
+      if (ranked.length > 0) {
+        pts[0] = -othersSum;
+      }
+
       ranked.forEach((p, rankIdx) => {
         if (!totals[p.name]) {
           totals[p.name] = { name: p.name, games: 0, points: 0, rankSum: 0, first: 0, last: 0, win: 0, dealIn: 0 , riichi: 0, furo:0, totalHands: 0};
         }
         const t = totals[p.name];
         t.games += 1;
-        t.points += calcPoints(p.score, rankIdx, mode, game);
+        t.points += pts[rankIdx];
         t.rankSum += rankIdx + 1;
         if (rankIdx === 0) t.first += 1;
         if (rankIdx === n - 1) t.last += 1;
@@ -1097,9 +1124,9 @@
     const fmtRate = (cnt, total) => total > 0 ? `${(cnt / total * 100).toFixed(1)}%` : '-';
 
     tbody.innerHTML = sorted.map(t => {
-      const pt = Number(t.points.toFixed(1));
+      const pt = Number(t.points.toFixed(0));
       const ptColor = pt > 0 ? '#4ade80' : pt < 0 ? '#f87171' : 'var(--text)';
-      const ptText = pt > 0 ? `+${pt.toFixed(1)}` : pt.toFixed(1);
+      const ptText = pt > 0 ? `+${pt.toFixed(0)}` : pt.toFixed(0);
       const avgRank = (t.rankSum / t.games).toFixed(2);
       return `
         <tr>
@@ -1306,7 +1333,7 @@
     ];
     ranked.forEach((p, idx) => {
       const pt = calcPoints(p.score, idx, mode);
-      const ptText = pt > 0 ? `+${pt.toFixed(1)}` : pt.toFixed(1);
+      const ptText = pt > 0 ? `+${pt.toFixed(0)}` : pt.toFixed(0);
       lines.push(`${idx + 1}着 ${p.name}: ${p.score.toLocaleString()} (${ptText})`);
     });
 
@@ -1349,8 +1376,8 @@
       '--------------------'
     ];
     sorted.forEach((t, idx) => {
-      const pt = Number(t.points.toFixed(1));
-      const ptText = pt > 0 ? `+${pt.toFixed(1)}` : pt.toFixed(1);
+      const pt = Number(t.points.toFixed(0));
+      const ptText = pt > 0 ? `+${pt.toFixed(0)}` : pt.toFixed(0);
       const avg = (t.rankSum / t.games).toFixed(2);
       lines.push(`${idx + 1}位 ${t.name}: ${ptText}pt (平均${avg}着 / トップ${t.first}回)`);
     });

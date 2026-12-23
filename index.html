@@ -711,10 +711,22 @@
     <summary style="cursor:pointer; font-weight:bold; font-size:0.95rem; user-select:none;">
       累計Pt推移グラフを見る
     </summary>
-    <!-- 横スクロール用の枠 -->
-    <div style="margin-top:12px; overflow-x:auto; -webkit-overflow-scrolling:touch;">
-      <div id="totalPtChartWrap" style="height:260px; position:relative; min-width:100%;">
-        <canvas id="totalPtChart"></canvas>
+
+    <!-- ★① 凡例（名前）をスクロール枠の外に固定 -->
+    <div id="totalPtLegend" style="display:flex; flex-wrap:wrap; gap:8px 12px; justify-content:center; margin:12px 0 6px; font-size:0.78rem;"></div>
+
+    <!-- ★② 左の縦軸を固定するFlexコンテナ -->
+    <div style="display:flex; align-items:stretch;">
+      <!-- 固定される縦軸（Y軸のみ描画する用） -->
+      <div style="width:44px; flex-shrink:0; height:260px; position:relative;">
+        <canvas id="totalPtYAxis"></canvas>
+      </div>
+
+      <!-- 横スクロールするグラフ本体 -->
+      <div style="flex:1; overflow-x:auto; -webkit-overflow-scrolling:touch;">
+        <div id="totalPtChartWrap" style="height:260px; position:relative; min-width:100%;">
+          <canvas id="totalPtChart"></canvas>
+        </div>
       </div>
     </div>
   </details>
@@ -790,6 +802,7 @@
 
   let chart = null;
   let totalPtChart = null;
+  let totalPtYAxisChart = null;
   let viewingGame = null;
 
   let fixedOldData = false;
@@ -2670,24 +2683,25 @@
 
   function renderTotalPtChart() {
     const canvas = document.getElementById('totalPtChart');
-    if (!canvas) return;
+    const yCanvas = document.getElementById('totalPtYAxis');
+    const legendEl = document.getElementById('totalPtLegend');
+    if (!canvas || !yCanvas || !legendEl) return;
 
     const scope = document.getElementById('rankingScope')?.value || 'all';
     const targetGames = [...getFilteredTotalGames(scope)].sort((a, b) => a.id - b.id);
 
-    if (totalPtChart) {
-      totalPtChart.destroy();
-      totalPtChart = null;
-    }
+    if (totalPtChart) { totalPtChart.destroy(); totalPtChart = null; }
+    if (totalPtYAxisChart) { totalPtYAxisChart.destroy(); totalPtYAxisChart = null; }
+    legendEl.innerHTML = '';
     if (!targetGames.length) return;
 
+    // 1半荘あたり約48px確保
     const wrap = document.getElementById('totalPtChartWrap');
     if (wrap) {
-      const minW = Math.max(targetGames.length * 50, 320);
+      const minW = Math.max(targetGames.length * 48, 280);
       wrap.style.minWidth = `${minW}px`;
     }
 
-    // 対象期間に登場する全プレイヤー名を集める
     const playerNames = [];
     targetGames.forEach(g => {
       const m = g.mode === 3 ? 3 : 4;
@@ -2696,7 +2710,6 @@
       });
     });
 
-    // 各プレイヤーの累計Pt配列（スタートは 0pt）
     const running = {};
     const series = {};
     playerNames.forEach(name => {
@@ -2705,14 +2718,12 @@
     });
 
     const labels = ['0'];
-
     targetGames.forEach((game, idx) => {
       const mode = game.mode === 3 ? 3 : 4;
       const ranked = game.names.slice(0, mode).map((name, i) => ({
         i, name, score: game.finalScores[i]
       })).sort((a, b) => b.score - a.score || a.i - b.i);
 
-      // 2着以下を五捨六入で先に計算し、1着に端数＋オカを総取りさせる
       const pts = [];
       let othersSum = 0;
       for (let i = 1; i < ranked.length; i++) {
@@ -2724,17 +2735,29 @@
       ranked.forEach((p, rankIdx) => {
         running[p.name] += pts[rankIdx];
       });
-
-      // その半荘に参加していない人も前の累計値をそのまま維持
       playerNames.forEach(name => {
         series[name].push(running[name]);
       });
-
       labels.push(`${idx + 1}`);
     });
 
-    // 4人より多い場合でも色がかぶらないようにパレットを少し拡張
     const palette = ['#f87171', '#60a5fa', '#4ade80', '#facc15', '#c084fc', '#fb923c', '#2dd4bf', '#f472b6'];
+
+    // ★① 上部に固定する凡例HTMLを生成
+    legendEl.innerHTML = playerNames.map((name, i) => `
+      <span style="display:inline-flex; align-items:center; gap:5px; color:#f8fafc;">
+        <span style="display:inline-block; width:14px; height:8px; border-radius:2px; background:${palette[i % palette.length]};"></span>
+        ${name}
+      </span>
+    `).join('');
+
+    // 全データから最大値・最小値を出して左右のY軸を完全に一致させる
+    const allValues = playerNames.flatMap(name => series[name]);
+    const rawMin = Math.min(0, ...allValues);
+    const rawMax = Math.max(0, ...allValues);
+    const step = 50;
+    const yMin = Math.floor(rawMin / step) * step;
+    const yMax = Math.ceil(rawMax / step) * step;
 
     const datasets = playerNames.map((name, i) => ({
       label: name,
@@ -2746,21 +2769,39 @@
       pointRadius: targetGames.length > 30 ? 1.5 : 3
     }));
 
+    // ★② 左に固定する縦軸（Y軸）だけ描画
+    totalPtYAxisChart = new Chart(yCanvas.getContext('2d'), {
+      type: 'line',
+      data: { labels: [''], datasets: [] },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        layout: { padding: { bottom: 38, top: 8 } }, // 本体のX軸タイトル分と高さを揃える
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: {
+          x: { display: false },
+          y: {
+            min: yMin,
+            max: yMax,
+            ticks: { color: '#94a3b8', stepSize: step, font: { size: 11 } },
+            grid: { display: false },
+            border: { color: '#334155' }
+          }
+        }
+      }
+    });
+
+    // ★③ 横スクロールするグラフ本体（凡例とY軸メモリは非表示）
     totalPtChart = new Chart(canvas.getContext('2d'), {
       type: 'line',
       data: { labels, datasets },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: { padding: { top: 8 } },
         plugins: {
-          legend: {
-            labels: {
-              color: '#f8fafc',
-              boxWidth: 12,
-              padding: 10,
-              font: { size: 11 }
-            }
-          }
+          legend: { display: false }
         },
         scales: {
           x: {
@@ -2774,7 +2815,10 @@
             }
           },
           y: {
-            ticks: { color: '#94a3b8' },
+            min: yMin,
+            max: yMax,
+            ticks: { display: false, stepSize: step },
+            border: { display: false },
             grid: {
               color: ctx => ctx.tick.value === 0 ? '#94a3b8' : '#334155'
             }

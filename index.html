@@ -2770,6 +2770,7 @@
     }));
 
     // ★② 左に固定する縦軸（Y軸）だけ描画
+    // ★② 左に固定する縦軸（Y軸）だけ描画
     totalPtYAxisChart = new Chart(yCanvas.getContext('2d'), {
       type: 'line',
       data: { labels: [''], datasets: [] },
@@ -2777,14 +2778,24 @@
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
-        layout: { padding: { bottom: 38, top: 8 } }, // 本体のX軸タイトル分と高さを揃える
+        // left: 6 で左端の切れを防ぎ、right: 0 で本体にピッタリくっつける
+        layout: { padding: { top: 8, bottom: 38, left: 6, right: 0 } },
         plugins: { legend: { display: false }, tooltip: { enabled: false } },
         scales: {
           x: { display: false },
           y: {
             min: yMin,
             max: yMax,
-            ticks: { color: '#94a3b8', stepSize: step, font: { size: 11 } },
+            // ★縦軸の横幅をコンテナいっぱいにして、数字と縦線を右寄せにする
+            afterFit(axis) {
+              axis.width = 48; // 必要に応じて 46〜54 くらいで調整
+            },
+            ticks: {
+              color: '#94a3b8',
+              stepSize: step,
+              font: { size: 11 },
+              padding: 4 // 数字と縦線のすき間
+            },
             grid: { display: false },
             border: { color: '#334155' }
           }

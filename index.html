@@ -168,6 +168,7 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 10px;
+      align-items: start;
     }
     .rank-card {
       background: #0f172a;
@@ -395,6 +396,29 @@
       color: var(--muted);
       font-size: 0.85em;
       font-weight: normal;
+    }
+    .rank-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      list-style: none; /* デフォルトの黒い三角を消す */
+      margin-bottom: 0;
+      user-select: none;
+    }
+    .rank-summary::-webkit-details-marker {
+      display: none; /* Safari/iOS用のデフォルト三角消し */
+    }
+    .rank-arrow {
+      font-size: 0.75rem;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+    }
+    details[open] .rank-arrow {
+      transform: rotate(180deg); /* 開いたら上向きに */
+    }
+    .rank-body {
+      margin-top: 8px;
     }
   </style>
 </head>
@@ -635,7 +659,7 @@
               <th>半荘数(総局数)</th>
               <th>累計Pt</th>
               <th>平均着順</th>
-              <th>トップ率</th>
+              <th>トップ数(率)</th>
               <th>ラス回避率</th>
               <th>副露 / リーチ / 和了 / 放銃</th>
             </tr>
@@ -655,7 +679,7 @@
 <div id="tab-ranking" style="display: none;">
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
-      <strong>各率ランキング</strong>
+      <strong>各ランキング</strong>
       <select id="rankingScope" style="width:auto; padding:5px 10px; font-size:0.85rem;" onchange="renderRanking()">
         <option value="all">全期間（通算）</option>
         <option value="all:4">全期間（4麻のみ）</option>
@@ -1531,7 +1555,7 @@
           <td>${t.games}<span style="font-size:0.8rem; color:var(--muted);">(${t.totalHands}局)</span></td>
           <td style="color:${ptColor}; font-weight:bold;">${ptText}</td>
           <td>${avgRank}</td>
-          <td>${fmtRate(t.first, t.games)}<span style="font-size:0.8rem; color:var(--muted);">(${t.first}回)</span></td>
+          <td>${t.first}回 <span style="font-size:0.8em; color:var(--muted);">(${(t.first / t.games * 100).toFixed(1)}%)</span></td>
           <td>${fmtRate(t.games - t.last, t.games)}</td>
           <td>
             <div class="rate-grid">
@@ -1915,14 +1939,38 @@
       const mode = game.mode === 3 ? 3 : 4;
       const n = mode;
       const ranked = game.names.slice(0, n).map((name, i) => ({
-        i, name, score: game.finalScores[i], riichi: 0, furo: 0, win: 0, dealIn: 0
+        i, name, score: game.finalScores[i], riichi: 0, furo: 0, win: 0, dealIn: 0, winScoreSum: 0, winCount: 0
       }));
 
-      (game.hands || []).forEach(h => {
+      const startScore = game.startScore ?? (n === 3 ? 35000 : 25000);
+      (game.hands || []).forEach((h, idx) => {
+        const prevScores = idx === 0
+          ? Array(n).fill(startScore)
+          : game.hands[idx - 1].scores;
+
         (h.riichi || []).forEach(p => { if (ranked[p]) ranked[p].riichi++; });
         (h.furo || []).forEach(p => { if (ranked[p]) ranked[p].furo++; });
-        if (h.winner !== null && ranked[h.winner]) ranked[h.winner].win++;
-        if (h.winner2 !== null && h.winner2 !== undefined && ranked[h.winner2]) ranked[h.winner2].win++;
+
+        if (h.winner !== null && h.winner !== undefined && ranked[h.winner]) {
+          ranked[h.winner].win++;
+          if (h.scores && prevScores) {
+            const gain1 = h.scores[h.winner] - prevScores[h.winner];
+            if (gain1 > 0) {
+              ranked[h.winner].winCount++;
+              ranked[h.winner].winScoreSum += gain1;
+            }
+          }
+        }
+        if (h.winner2 !== null && h.winner2 !== undefined && ranked[h.winner2]) {
+          ranked[h.winner2].win++;
+          if (h.scores && prevScores) {
+            const gain2 = h.scores[h.winner2] - prevScores[h.winner2];
+            if (gain2 > 0) {
+              ranked[h.winner2].winCount++;
+              ranked[h.winner2].winScoreSum += gain2;
+            }
+          }
+        }
         if (h.loser !== null && ranked[h.loser]) ranked[h.loser].dealIn++;
       });
 
@@ -1941,7 +1989,8 @@
         if (!totals[p.name]) {
           totals[p.name] = {
             name: p.name, games: 0, points: 0, rankSum: 0,
-            first: 0, last: 0, win: 0, dealIn: 0, riichi: 0, furo: 0, totalHands: 0
+            first: 0, last: 0, win: 0, dealIn: 0, riichi: 0, furo: 0, totalHands: 0,
+            bestScore: -Infinity, winScoreSum: 0, winCount: 0 // ★追加
           };
         }
         const t = totals[p.name];
@@ -1955,6 +2004,9 @@
         t.riichi += p.riichi;
         t.furo += p.furo;
         t.totalHands += handCount;
+        if (p.score > t.bestScore) t.bestScore = p.score;
+        t.winScoreSum += p.winScoreSum;
+        t.winCount += p.winCount;
       });
     });
 
@@ -1990,19 +2042,28 @@
     const categories = [
       { label: '累計Pt', getVal: p => p.points, fmt: v => (v > 0 ? `+${v.toFixed(0)}` : `${v.toFixed(0)}`), asc: false },
       { label: '平均着順', getVal: p => p.rankSum / p.games, fmt: v => v.toFixed(2), asc: true },
-      { label: 'トップ率', getVal: p => p.first / p.games, fmt: v => `${(v * 100).toFixed(1)}%`, asc: false },
+      {
+        label: 'トップ数',
+        getVal: p => p.first,
+        tieVal: p => -p.games, // ★同数のときは半荘数が少ない方を上に（多い方を上にするなら p.games）
+        fmt: (v, p) => `${v}回`,
+        asc: false
+      },
       { label: 'ラス回避率', getVal: p => (p.games - p.last) / p.games, fmt: v => `${(v * 100).toFixed(1)}%`, asc: false },
       { label: '和了率', getVal: p => (p.totalHands ? p.win / p.totalHands : 0), fmt: v => `${(v * 100).toFixed(1)}%`, asc: false },
       { label: '放銃率', getVal: p => (p.totalHands ? p.dealIn / p.totalHands : 0), fmt: v => `${(v * 100).toFixed(1)}%`, asc: true },
       { label: 'リーチ率', getVal: p => (p.totalHands ? p.riichi / p.totalHands : 0), fmt: v => `${(v * 100).toFixed(1)}%`, asc: false },
-      { label: '副露率', getVal: p => (p.totalHands ? p.furo / p.totalHands : 0), fmt: v => `${(v * 100).toFixed(1)}%`, asc: false }
+      { label: '副露率', getVal: p => (p.totalHands ? p.furo / p.totalHands : 0), fmt: v => `${(v * 100).toFixed(1)}%`, asc: false },
+      { label: '最高得点', getVal: p => p.bestScore === -Infinity ? 0 : p.bestScore, fmt: v => `${v.toLocaleString()}点`, asc: false },
+      { label: '平均打点', getVal: p => p.winCount > 0 ? p.winScoreSum / p.winCount : 0, fmt: v => v > 0 ? `${Math.round(v).toLocaleString()}点` : '-', asc: false }
     ];
 
     container.innerHTML = categories.map(cat => {
       const sorted = [...players].sort((a, b) => {
-        const va = cat.getVal(a);
-        const vb = cat.getVal(b);
-        return cat.asc ? va - vb : vb - va;
+        const diff = cat.asc ? cat.getVal(a) - cat.getVal(b) : cat.getVal(b) - cat.getVal(a);
+        if (diff !== 0) return diff;
+        if (cat.tieVal) return cat.tieVal(b) - cat.tieVal(a);
+        return 0;
       });
 
       const rows = sorted.map((p, idx) => {
@@ -2012,16 +2073,21 @@
             <span class="rank-num" style="color:${rankColor};">${idx + 1}</span>
             <span class="rank-name">${p.name}</span>
             <span class="rank-sub">(${p.games}半荘)</span>
-            <span class="rank-val">${cat.fmt(cat.getVal(p))}</span>
+            <span class="rank-val">${cat.fmt(cat.getVal(p), p)}</span>
           </div>
         `;
       }).join('');
 
       return `
-        <div class="rank-card">
-          <div class="rank-title">${cat.label}</div>
-          ${rows}
-        </div>
+        <details class="rank-card">
+          <summary class="rank-title rank-summary">
+            <span>${cat.label}</span>
+            <span class="rank-arrow">▼</span>
+          </summary>
+          <div class="rank-body">
+            ${rows}
+          </div>
+        </details>
       `;
     }).join('');
   }

@@ -122,243 +122,558 @@
       font-size: 0.8rem;
       color: var(--muted);
     }
+    /* トータル成績テーブルの1列目（名前）を左端に固定 */
+    #totalStatsTable {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    #totalStatsTable th:first-child,
+    #totalStatsTable td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background-color: var(--card-bg, #1e2430);
+      box-shadow: 2px 0 6px rgba(0, 0, 0, 0.25);
+    }
+
+    #totalStatsTable th:first-child {
+      z-index: 3;
+    }
+    /* タブ切り替えバー */
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      flex: 1;
+      margin: 0;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--muted);
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #334155;
+      color: #fff;
+      border-color: #475569;
+    }
+
+    /* ランキングカード */
+    .ranking-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .rank-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .rank-title {
+      font-size: 0.9rem;
+      font-weight: bold;
+      margin-bottom: 6px;
+      color: var(--accent, #38bdf8);
+    }
+    .rank-row {
+      display: flex;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.9rem;
+    }
+    .rank-row:last-child { border-bottom: none; }
+    .rank-num { width: 26px; font-weight: bold; }
+    .rank-name { flex: 1; color: #f8fafc; }
+    .rank-sub { font-size: 0.78rem; color: var(--muted); margin-right: 6px; }
+    .rank-val { font-weight: bold; color: #f8fafc; } 
+    optgroup {
+      color: #94a3b8;
+      font-size: 0.9rem;      /* 見出しは少し控えめ（0.85em より少し大きく） */
+      background-color: #0f172a;
+    }
+
+    option {
+      color: #f8fafc;
+      font-size: 1rem;        /* 選択肢を標準サイズに（もっと大きくするなら 1.05rem） */
+      font-weight: normal;
+      background-color: #0f172a;
+    }
+    /* 個人詳細モーダル */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 440px;
+      padding: 16px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #f8fafc;
+    }
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.3rem;
+      cursor: pointer;
+      padding: 0 4px;
+      width: auto;
+      margin: 0;
+    }
+    /* 上段：累計Pt＋主要3指標 */
+    .modal-hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+    .hero-pt-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .hero-pt-val {
+      font-size: 1.5rem;
+      font-weight: bold;
+      line-height: 1.2;
+    }
+    .hero-sub-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      flex: 1;
+      text-align: center;
+    }
+    .hero-sub-label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .hero-sub-val {
+      font-size: 0.92rem;
+      font-weight: bold;
+      color: #f8fafc;
+    }
+
+    /* セクション見出し */
+    .modal-section {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .modal-section:last-child {
+      margin-bottom: 0;
+    }
+    .modal-section-title {
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    /* 中段：着順分布バー */
+    /* 中段：着順分布（縦棒グラフ） */
+    .rank-chart {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      align-items: end;
+      padding-top: 4px;
+    }
+    .rank-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .rank-col-pct {
+      font-size: 0.78rem;
+      font-weight: bold;
+      color: #f8fafc;
+    }
+    .rank-col-track {
+      width: 100%;
+      max-width: 44px;
+      height: 72px; /* 棒グラフの最大高さ */
+      background: #1e293b;
+      border-radius: 6px 6px 2px 2px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+    .rank-col-bar {
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+      transition: height 0.25s ease;
+    }
+    .rank-col-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .rank-col-count {
+      font-size: 0.65rem;
+      color: var(--muted);
+      margin-top: -2px;
+    }
+
+    /* 下段：打牌スタッツ（4列）＆素点（3列） */
+    .stats-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      text-align: center;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .stats-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+    .stat-mini-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .stat-mini-val {
+      font-size: 0.92rem;
+      font-weight: bold;
+      color: #f8fafc;
+    }
+    .player-link {
+      cursor: pointer;
+      color: #e2e8f0;
+      text-decoration: underline;
+      text-decoration-style: dotted;                  /* 点線にすると控えめでリンクっぽさが出ます（実線なら solid） */
+      text-decoration-color: rgba(148, 163, 184, 0.7); /* 薄めのグレーでアンダーバー */
+      text-underline-offset: 4px;                     /* 文字から少し離して見やすく */
+      transition: color 0.15s, text-decoration-color 0.15s;
+    }
+
+    .player-link:hover,
+    .player-link:active {
+      color: #60a5fa;                                 /* カーソルを乗せたとき・タップしたときに少し青く */
+      text-decoration-color: #60a5fa;
+      text-decoration-style: solid;
+    }
+    .player-link::after {
+      content: ' ›';
+      color: var(--muted);
+      font-size: 0.85em;
+      font-weight: normal;
+    }
   </style>
 </head>
 <body>
-<div class="container">
-  <h1>
-    <span> 対局記録</span>
-    <button style="margin:0; width:auto; padding:6px 12px; font-size:0.8rem;" onclick="saveCurrentGame()">半荘終了・保存</button>
-    <button class="danger" onclick="resetGame()">対局をリセット</button>
-  </h1>
+<!-- 画面上部のタブバー -->
+<div class="tab-bar">
+  <button type="button" class="tab-btn active" onclick="switchTab('main')">記録・成績</button>
+  <button type="button" class="tab-btn" onclick="switchTab('ranking')">ランキング</button>
+</div>
+<!-- 既存の画面全体 -->
+<div id="tab-main">
+  <div class="container">
+    <h1>
+      <span> 対局記録</span>
+      <button style="margin:0; width:auto; padding:6px 12px; font-size:0.8rem;" onclick="saveCurrentGame()">半荘終了・保存</button>
+      <button class="danger" onclick="resetGame()">対局をリセット</button>
+    </h1>
 
-  <!-- 過去履歴の閲覧中バナー（普段は非表示） -->
-  <div id="viewingBanner" class="card" style="display:none; background:#1e3a8a; border:1px solid #3b82f6; padding:10px 16px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-    <div id="viewingText" style="font-weight:bold; font-size:0.9rem;"></div>
-    <button class="secondary" style="margin:0; width:auto; padding:6px 12px; font-size:0.8rem;" onclick="exitViewingMode()">現在の対局に戻る</button>
-  </div>
-
-  <!-- セット作成時のモード・ウマ設定（4人 / 3人） -->
-　<div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
-  　<select id="sessionMode" onchange="toggleSanmaOptions()" style="width:100%; padding:8px 10px; font-size:0.9rem;">
-   　 <option value="4">4人麻雀（25,000 / 30,000）</option>
-   　 <option value="3">3人麻雀（35,000 / 40,000）</option>
- 　 </select>
-
- 　 <!-- 3人麻雀のときだけ表示されるウマ入力欄（1位 / 2位 / 3位） -->
- 　 <div id="sanmaUmaWrap" style="display:none; gap:6px; align-items:center; flex-wrap:wrap;">
-   　 <span style="font-size:0.8rem; color:var(--muted);">ウマ(1位/2位/3位):</span>
-   　 <input type="number" id="sanmaUma1" value="20" style="width:54px; padding:6px; text-align:center;" oninput="checkSanmaUmaSum()" title="1位のウマ">
-   　 <span style="color:var(--muted);">/</span>
-   　 <input type="number" id="sanmaUma2" value="0" style="width:54px; padding:6px; text-align:center;" oninput="checkSanmaUmaSum()" title="2位のウマ">
-   　 <span style="color:var(--muted);">/</span>
-   　 <input type="number" id="sanmaUma3" value="-20" style="width:54px; padding:6px; text-align:center;" oninput="checkSanmaUmaSum()" title="3位のウマ">
-   　 <span id="sanmaUmaSumHint" style="font-size:0.75rem; color:#4ade80; margin-left:4px;">合計: 0</span>
-　　 </div>
-　</div>
-
-  <div class="card" style="padding:10px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-    <div id="sessionStatus" style="font-size:0.9rem; font-weight:bold;">
-      現在のセット: <span style="color:var(--muted);">未開始</span>
+    <!-- 過去履歴の閲覧中バナー（普段は非表示） -->
+    <div id="viewingBanner" class="card" style="display:none; background:#1e3a8a; border:1px solid #3b82f6; padding:10px 16px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div id="viewingText" style="font-weight:bold; font-size:0.9rem;"></div>
+      <button class="secondary" style="margin:0; width:auto; padding:6px 12px; font-size:0.8rem;" onclick="exitViewingMode()">現在の対局に戻る</button>
     </div>
-    <div style="display:flex; gap:8px;">
-      <button id="startSessionBtn" style="margin:0; width:auto; padding:6px 12px; font-size:0.8rem;" onclick="startSession()">セット開始</button>
-      <button id="endSessionBtn" class="secondary" style="margin:0; width:auto; padding:6px 12px; font-size:0.8rem;" onclick="endSession()">セット終了</button>
-    </div>
-  </div>
 
-  <!-- 1. プレイヤー設定 -->
-  <div class="card">
-    <div style="font-size:0.9rem; margin-bottom:8px; font-weight:bold;">プレイヤー名（起家順）</div>
-    <div class="grid-4">
-      <div><label><span class="p-dot" style="background:var(--p0)"></span>東家</label><input id="name0" value="プレイヤー1" onchange="saveNames()"></div>
-      <div><label><span class="p-dot" style="background:var(--p1)"></span>南家</label><input id="name1" value="プレイヤー2" onchange="saveNames()"></div>
-      <div><label><span class="p-dot" style="background:var(--p2)"></span>西家</label><input id="name2" value="プレイヤー3" onchange="saveNames()"></div>
-      <div class="player-4"><label><span class="p-dot" style="background:var(--p3)"></span>北家</label><input id="name3" value="プレイヤー4" onchange="saveNames()"></div>
-    </div>
-  </div>
+    <!-- セット作成時のモード・ウマ設定（4人 / 3人） -->
+  　<div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+    　<select id="sessionMode" onchange="toggleSanmaOptions()" style="width:100%; padding:8px 10px; font-size:0.9rem;">
+    　 <option value="4">4人麻雀（25,000 / 30,000）</option>
+    　 <option value="3">3人麻雀（35,000 / 40,000）</option>
+  　 </select>
 
-  <!-- 2. サマリー & 着順 & スタッツ -->
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong>対局結果</strong>
-      <span class="stat-badge">
-        総局数: <strong id="totalHands" style="color:var(--text);">0</strong> 局
-        ／ 流局: <strong id="totalDraws" style="color:var(--text);">0</strong> 回
-        ／ 供託: <strong id="currentKyotaku" style="color:#facc15;">0</strong> 点
-      </span>
-      <button type="button" class="secondary" style="margin:0; width:auto; padding:4px 10px; font-size:0.8rem;" onclick="copySummaryToClipboard()">結果をコピー</button>
-    </div>
-    <table>
-      <thead>
-        <tr>
-          <th>順位</th>
-          <th>名前</th>
-          <th>最終持ち点</th>
-          <th>ポイント</th>
-          <th>リーチ</th>
-          <th>和了</th>
-          <th>放銃</th>
-        </tr>
-      </thead>
-      <tbody id="summaryBody"></tbody>
-    </table>
-  </div>
+  　 <!-- 3人麻雀のときだけ表示されるウマ入力欄（1位 / 2位 / 3位） -->
+  　 <div id="sanmaUmaWrap" style="display:none; gap:6px; align-items:center; flex-wrap:wrap;">
+    　 <span style="font-size:0.8rem; color:var(--muted);">ウマ(1位/2位/3位):</span>
+    　 <input type="number" id="sanmaUma1" value="20" style="width:54px; padding:6px; text-align:center;" oninput="checkSanmaUmaSum()" title="1位のウマ">
+    　 <span style="color:var(--muted);">/</span>
+    　 <input type="number" id="sanmaUma2" value="0" style="width:54px; padding:6px; text-align:center;" oninput="checkSanmaUmaSum()" title="2位のウマ">
+    　 <span style="color:var(--muted);">/</span>
+    　 <input type="number" id="sanmaUma3" value="-20" style="width:54px; padding:6px; text-align:center;" oninput="checkSanmaUmaSum()" title="3位のウマ">
+    　 <span id="sanmaUmaSumHint" style="font-size:0.75rem; color:#4ade80; margin-left:4px;">合計: 0</span>
+  　　 </div>
+  　</div>
 
-  <!-- 3. 点数推移グラフ -->
-  <div class="card">
-    <div style="font-weight:bold; margin-bottom:8px;">点数推移グラフ</div>
-    <div class="chart-wrap">
-      <canvas id="scoreChart"></canvas>
-    </div>
-  </div>
-
-<!-- 4. 局の入力フォーム -->
-  <div class="card" id="handInputCard">
-    <div style="font-weight:bold; margin-bottom:10px;">1局の結果を追加</div>
-
-    <!-- 1段目：局・結果・和了者・放銃者 -->
-    <div class="row">
-      <div>
-        <label>局</label>
-        <input id="handLabel" value="東1局" placeholder="例: 東1局, 東1局1本場" />
+    <div class="card" style="padding:10px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div id="sessionStatus" style="font-size:0.9rem; font-weight:bold;">
+        現在のセット: <span style="color:var(--muted);">未開始</span>
       </div>
-      <div>
-        <label>結果</label>
-        <select id="resultType" onchange="toggleResultFields()">
-          <option value="ron">ロン</option>
-          <option value="tsumo">ツモ</option>
-          <option value="draw">流局</option>
-        </select>
-      </div>
-      <div id="winnerWrap">
-        <label>和了者</label>
-        <select id="winner" onchange="toggleResultFields()"></select>
-      </div>
-      <div id="loserWrap">
-        <label>放銃者</label>
-        <select id="loser"></select>
+      <div style="display:flex; gap:8px;">
+        <button id="startSessionBtn" style="margin:0; width:auto; padding:6px 12px; font-size:0.8rem;" onclick="startSession()">セット開始</button>
+        <button id="endSessionBtn" class="secondary" style="margin:0; width:auto; padding:6px 12px; font-size:0.8rem;" onclick="endSession()">セット終了</button>
       </div>
     </div>
 
-    <!-- 2段目：自動計算用の入力エリア（横幅いっぱい） -->
-    <div id="autoPointWrap" style="margin:12px 0; padding:12px; background:#0f172a; border-radius:8px; border:1px solid #334155;">
-      <!-- 満貫〜役満 ワンタップ入力 -->
-      <div id="quickPointButtons" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-        <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('mangan')">満貫</button>
-        <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('haneman')">跳満</button>
-        <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('baiman')">倍満</button>
-        <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('sanbaiman')">三倍満</button>
-        <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('yakuman')">役満</button>
-      </div>
-      <div id="ronInputWrap">
-        <label>ロン和了点（本場分は自動加算）</label>
-        <input type="number" step="100" id="ronPoint" placeholder="例: 8000" />
-      </div>
-
-      <div id="tsumoOyaWrap" style="display:none;">
-        <label>親ツモ：子1人あたりの支払い点（例: 2000オールなら 2000）</label>
-        <input type="number" step="100" id="tsumoOyaPoint" placeholder="例: 2000" />
-      </div>
-
-      <div id="tsumoKoWrap" style="display:none;">
-        <label>子ツモの支払い点（本場分は自動加算）</label>
-        <div style="display:flex; gap:8px;">
-          <input type="number" step="100" id="tsumoKoPayKo" placeholder="子の支払い (例: 1000)" oninput="autoFillOyaPay()" />
-          <input type="number" step="100" id="tsumoKoPayOya" placeholder="親の支払い (例: 2000)" />
-        </div>
-      </div>
-
-      <div id="drawTenpaiWrap" style="display:none;">
-        <label>聴牌（テンパイ）した人（複数可）</label>
-        <div class="riichi-group" id="tenpaiGroup"></div>
-      </div>
-
-      <button type="button" class="secondary" style="margin-top:10px;" onclick="applyAutoScore()">持ち点を自動計算して反映</button>
-    </div>
-
-    <!-- 3段目：リーチした人（横幅いっぱい） -->
-    <div style="margin-bottom:12px;">
-      <label>リーチした人（複数可）</label>
-      <div class="riichi-group" id="riichiGroup"></div>
-    </div>
-
-    <!-- 3.5段目：副露（鳴き）した人（複数可） -->
-    <div style="margin-bottom:12px;">
-      <label>副露（鳴き）した人（複数可・1回以上）</label>
-      <div class="riichi-group" id="furoGroup"></div>
-    </div>
-
-    <!-- 4段目：局終了後の持ち点（横幅いっぱいの4等分） -->
-    <div style="margin-bottom:8px;">
-      <label>局終了後の持ち点（合計 100,000点）</label>
+    <!-- 1. プレイヤー設定 -->
+    <div class="card">
+      <div style="font-size:0.9rem; margin-bottom:8px; font-weight:bold;">プレイヤー名（起家順）</div>
       <div class="grid-4">
-        <div>
-          <label><span class="p-dot" style="background:var(--p0)"></span><span id="scoreLabel0">プレイヤー1</span></label>
-          <input type="number" step="100" id="score0" value="25000">
-        </div>
-        <div>
-          <label><span class="p-dot" style="background:var(--p1)"></span><span id="scoreLabel1">プレイヤー2</span></label>
-          <input type="number" step="100" id="score1" value="25000">
-        </div>
-        <div>
-          <label><span class="p-dot" style="background:var(--p2)"></span><span id="scoreLabel2">プレイヤー3</span></label>
-          <input type="number" step="100" id="score2" value="25000">
-        </div>
-        <div class="player-4">
-          <label><span class="p-dot" style="background:var(--p3)"></span><span id="scoreLabel3">プレイヤー4</span></label>
-          <input type="number" step="100" id="score3" value="25000">
-        </div>
+        <div><label><span class="p-dot" style="background:var(--p0)"></span>東家</label><input id="name0" value="プレイヤー1" onchange="saveNames()"></div>
+        <div><label><span class="p-dot" style="background:var(--p1)"></span>南家</label><input id="name1" value="プレイヤー2" onchange="saveNames()"></div>
+        <div><label><span class="p-dot" style="background:var(--p2)"></span>西家</label><input id="name2" value="プレイヤー3" onchange="saveNames()"></div>
+        <div class="player-4"><label><span class="p-dot" style="background:var(--p3)"></span>北家</label><input id="name3" value="プレイヤー4" onchange="saveNames()"></div>
       </div>
     </div>
 
-    <div id="formError" class="error"></div>
-    <button onclick="addHand()">この局を記録する</button>
-  </div>
-
-  <!-- 5. 履歴 -->
-  <div class="card">
-    <div style="font-weight:bold; margin-bottom:8px;">記録履歴</div>
-    <div class="history-list">
-      <table>
-        <thead>
-          <tr><th>局</th><th>結果</th><th>和了/放銃</th><th>リーチ</th><th>持ち点</th><th>操作</th></tr>
-        </thead>
-        <tbody id="historyBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- 通算 / 今日のトータル成績 -->
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
-      <strong>トータル成績</strong>
-      <select id="totalScope" style="width:auto; padding:5px 10px; font-size:0.85rem;" onchange="renderTotalStats()"></select>
-      <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="copyTotalStatsToClipboard()">コピー</button>
-      <button type="button" id="deleteSessionBtn" class="danger" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="deleteSelectedSession()">セット削除</button>
-    </div>
-    <div class="table-scroll">
+    <!-- 2. サマリー & 着順 & スタッツ -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong>対局結果</strong>
+        <span class="stat-badge">
+          総局数: <strong id="totalHands" style="color:var(--text);">0</strong> 局
+          ／ 流局: <strong id="totalDraws" style="color:var(--text);">0</strong> 回
+          ／ 供託: <strong id="currentKyotaku" style="color:#facc15;">0</strong> 点
+        </span>
+        <button type="button" class="secondary" style="margin:0; width:auto; padding:4px 10px; font-size:0.8rem;" onclick="copySummaryToClipboard()">結果をコピー</button>
+      </div>
       <table>
         <thead>
           <tr>
+            <th>順位</th>
             <th>名前</th>
-            <th>半荘数(総局数)</th>
-            <th>累計Pt</th>
-            <th>平均着順</th>
-            <th>トップ率</th>
-         　 <th>ラス率</th>
-            <th>副露 / リーチ / 和了 / 放銃</th>
+            <th>最終持ち点</th>
+            <th>ポイント</th>
+            <th>リーチ</th>
+            <th>和了</th>
+            <th>放銃</th>
           </tr>
         </thead>
-        <tbody id="totalStatsBody"></tbody>
+        <tbody id="summaryBody"></tbody>
       </table>
     </div>
-  </div>
 
-  <!-- 履歴カードの下に追加：保存した半荘一覧 -->
+    <!-- 3. 点数推移グラフ -->
+    <div class="card">
+      <div style="font-weight:bold; margin-bottom:8px;">点数推移グラフ</div>
+      <div class="chart-wrap">
+        <canvas id="scoreChart"></canvas>
+      </div>
+    </div>
+
+  <!-- 4. 局の入力フォーム -->
+    <div class="card" id="handInputCard">
+      <div style="font-weight:bold; margin-bottom:10px;">1局の結果を追加</div>
+
+      <!-- 1段目：局・結果・和了者・放銃者 -->
+      <div class="row">
+        <div>
+          <label>局</label>
+          <input id="handLabel" value="東1局" placeholder="例: 東1局, 東1局1本場" />
+        </div>
+        <div>
+          <label>結果</label>
+          <select id="resultType" onchange="toggleResultFields()">
+            <option value="ron">ロン</option>
+            <option value="doubleRon">ダブロン</option>
+            <option value="tsumo">ツモ</option>
+            <option value="draw">流局</option>
+          </select>
+        </div>
+        <div id="winnerWrap">
+          <label id="winnerLabel">和了者</label>
+          <select id="winner" onchange="toggleResultFields()"></select>
+        </div>
+        <div id="winner2Wrap" style="display:none;">
+          <label>和了者2（下家）</label>
+          <select id="winner2" onchange="toggleResultFields()"></select>
+        </div>
+        <div id="loserWrap">
+          <label>放銃者</label>
+          <select id="loser"></select>
+        </div>
+      </div>
+
+      <!-- 2段目：自動計算用の入力エリア（横幅いっぱい） -->
+      <div id="autoPointWrap" style="margin:12px 0; padding:12px; background:#0f172a; border-radius:8px; border:1px solid #334155;">
+        <!-- 満貫〜役満 ワンタップ入力 -->
+        <div id="quickPointButtons" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+          <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('mangan')">満貫</button>
+          <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('haneman')">跳満</button>
+          <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('baiman')">倍満</button>
+          <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('sanbaiman')">三倍満</button>
+          <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="setQuickPoint('yakuman')">役満</button>
+        </div>
+        <div id="ronInputWrap">
+          <label id="ronPointLabel">ロン和了点（本場分は自動加算）</label>
+          <input type="number" step="100" id="ronPoint" placeholder="例: 8000" />
+        </div>
+        <div id="ron2InputWrap" style="display:none;">
+          <label>和了者2のロン和了点（本場分は自動加算）</label>
+          <input type="number" step="100" id="ronPoint2" placeholder="例: 3900" />
+        </div>
+
+        <div id="tsumoOyaWrap" style="display:none;">
+          <label>親ツモ：子1人あたりの支払い点（例: 2000オールなら 2000）</label>
+          <input type="number" step="100" id="tsumoOyaPoint" placeholder="例: 2000" />
+        </div>
+
+        <div id="tsumoKoWrap" style="display:none;">
+          <label>子ツモの支払い点（本場分は自動加算）</label>
+          <div style="display:flex; gap:8px;">
+            <input type="number" step="100" id="tsumoKoPayKo" placeholder="子の支払い (例: 1000)" oninput="autoFillOyaPay()" />
+            <input type="number" step="100" id="tsumoKoPayOya" placeholder="親の支払い (例: 2000)" />
+          </div>
+        </div>
+
+        <div id="drawTenpaiWrap" style="display:none;">
+          <label>聴牌（テンパイ）した人（複数可）</label>
+          <div class="riichi-group" id="tenpaiGroup"></div>
+        </div>
+
+        <button type="button" class="secondary" style="margin-top:10px;" onclick="applyAutoScore()">持ち点を自動計算して反映</button>
+      </div>
+
+      <!-- 3段目：リーチした人（横幅いっぱい） -->
+      <div style="margin-bottom:12px;">
+        <label>リーチした人（複数可）</label>
+        <div class="riichi-group" id="riichiGroup"></div>
+      </div>
+
+      <!-- 3.5段目：副露（鳴き）した人（複数可） -->
+      <div style="margin-bottom:12px;">
+        <label>副露（鳴き）した人（複数可・1回以上）</label>
+        <div class="riichi-group" id="furoGroup"></div>
+      </div>
+
+      <!-- 4段目：局終了後の持ち点（横幅いっぱいの4等分） -->
+      <div style="margin-bottom:8px;">
+        <label>局終了後の持ち点（合計 100,000点）</label>
+        <div class="grid-4">
+          <div>
+            <label><span class="p-dot" style="background:var(--p0)"></span><span id="scoreLabel0">プレイヤー1</span></label>
+            <input type="number" step="100" id="score0" value="25000">
+          </div>
+          <div>
+            <label><span class="p-dot" style="background:var(--p1)"></span><span id="scoreLabel1">プレイヤー2</span></label>
+            <input type="number" step="100" id="score1" value="25000">
+          </div>
+          <div>
+            <label><span class="p-dot" style="background:var(--p2)"></span><span id="scoreLabel2">プレイヤー3</span></label>
+            <input type="number" step="100" id="score2" value="25000">
+          </div>
+          <div class="player-4">
+            <label><span class="p-dot" style="background:var(--p3)"></span><span id="scoreLabel3">プレイヤー4</span></label>
+            <input type="number" step="100" id="score3" value="25000">
+          </div>
+        </div>
+      </div>
+
+      <div id="formError" class="error"></div>
+      <button onclick="addHand()">この局を記録する</button>
+    </div>
+
+    <!-- 5. 履歴 -->
+    <div class="card">
+      <div style="font-weight:bold; margin-bottom:8px;">記録履歴</div>
+      <div class="history-list">
+        <table>
+          <thead>
+            <tr><th>局</th><th>結果</th><th>和了/放銃</th><th>リーチ</th><th>持ち点</th><th>操作</th></tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 通算 / 今日のトータル成績 -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+        <strong>トータル成績</strong>
+        <select id="totalScope" style="width:auto; padding:5px 10px; font-size:0.85rem;" onchange="renderTotalStats()"></select>
+        <button type="button" class="secondary" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="copyTotalStatsToClipboard()">コピー</button>
+        <button type="button" id="deleteSessionBtn" class="danger" style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="deleteSelectedSession()">セット削除</button>
+      </div>
+      <div class="table-scroll">
+        <table id="totalStatsTable">
+          <thead>
+            <tr>
+              <th>名前</th>
+              <th>半荘数(総局数)</th>
+              <th>累計Pt</th>
+              <th>平均着順</th>
+              <th>トップ率</th>
+              <th>ラス回避率</th>
+              <th>副露 / リーチ / 和了 / 放銃</th>
+            </tr>
+          </thead>
+          <tbody id="totalStatsBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <!-- 履歴カードの下に追加：保存した半荘一覧 -->
+    <div class="card">
+      <div style="font-weight:bold; margin-bottom:8px;">保存履歴</div>
+      <div id="savedGamesList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+</div>
+<!-- ランキング画面 -->
+<div id="tab-ranking" style="display: none;">
   <div class="card">
-    <div style="font-weight:bold; margin-bottom:8px;">保存履歴</div>
-    <div id="savedGamesList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
+      <strong>各率ランキング</strong>
+      <select id="rankingScope" style="width:auto; padding:5px 10px; font-size:0.85rem;" onchange="renderRanking()">
+        <option value="all">全期間（通算）</option>
+        <option value="all:4">全期間（4麻のみ）</option>
+        <option value="all:3">全期間（3麻のみ）</option>
+      </select>
+    </div>
+    <div id="rankingContainer" class="ranking-grid"></div>
+  </div>
+</div>
+<!-- 個人詳細モーダル -->
+<div id="playerModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this) closePlayerModal()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div id="playerModalTitle" class="modal-title"></div>
+      <button type="button" class="modal-close" onclick="closePlayerModal()">×</button>
+    </div>
+    <div id="playerModalSub" style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;"></div>
+    <div id="playerModalGrid" class="detail-grid"></div>
   </div>
 </div>
 
@@ -497,7 +812,7 @@
         honba += 1;
         if (!h.dealerTenpai) roundIdx += 1;
       } else {
-        if (h.winner === dealer) {
+        if (h.winner === dealer || h.winner2 === dealer) {
           honba += 1;
         } else {
           roundIdx += 1;
@@ -756,30 +1071,96 @@
     }
 
     let options = '';
-    if (state.currentSession) {
-      const m = state.currentSession.mode === 3 ? '3麻' : '4麻';
-      options += `<option value="current">進行中: ${state.currentSession.title} [${m}]</option>`;
-    }
-    options += state.sessions.map(s => {
-      const m = s.mode === 3 ? '3麻' : '4麻';
-      return `<option value="s:${s.id}">${s.title} [${m}]</option>`;
-    }).join('');
+
+    // 1. 通算
+    options += `<optgroup label="通算">`;
     options += `<option value="all">全期間（通算）</option>`;
     options += `<option value="all:4">全期間（4麻のみ）</option>`;
     options += `<option value="all:3">全期間（3麻のみ）</option>`;
+    options += `</optgroup>`;
+
+    // 2. 年別（保存済み半荘がある場合のみ表示）
+    const years = [...new Set(
+      state.savedGames
+        .map(g => (g.date || '').slice(0, 4))
+        .filter(y => /^\d{4}$/.test(y))
+    )].sort((a, b) => b.localeCompare(a));
+
+    if (years.length > 0) {
+      options += `<optgroup label="年別">`;
+      years.forEach(y => {
+        options += `<option value="y:${y}">${y}年（通算）</option>`;
+      });
+      options += `</optgroup>`;
+    }
+
+    // 3. 月別（保存済み半荘がある場合のみ表示）
+    const months = [...new Set(
+      state.savedGames
+        .map(g => (g.date || '').slice(0, 7))
+        .filter(m => /^\d{4}\/\d{2}$/.test(m))
+    )].sort((a, b) => b.localeCompare(a));
+
+    if (months.length > 0) {
+      options += `<optgroup label="月別">`;
+      months.forEach(m => {
+        const [y, mm] = m.split('/');
+        options += `<option value="m:${m}">${y}年${Number(mm)}月（通算）</option>`;
+      });
+      options += `</optgroup>`;
+    }
+
+    // 4. セット別（進行中 or 過去セットがある場合のみ表示）
+    if (state.currentSession || state.sessions.length > 0) {
+      options += `<optgroup label="セット別">`;
+      if (state.currentSession) {
+        const m = state.currentSession.mode === 3 ? '3麻' : '4麻';
+        options += `<option value="current">進行中: ${state.currentSession.title} [${m}]</option>`;
+      }
+      state.sessions.forEach(s => {
+        const m = s.mode === 3 ? '3麻' : '4麻';
+        options += `<option value="s:${s.id}">${s.title} [${m}]</option>`;
+      });
+      options += `</optgroup>`;
+    }
+
+    // トータル成績のプルダウンに反映（前の選択状態をなるべく維持）
     scopeSelect.innerHTML = options;
+    if (prevVal && [...scopeSelect.options].some(o => o.value === prevVal)) {
+      scopeSelect.value = prevVal;
+    }
+
+    // ランキングのプルダウンにも同じグループ分けを反映
+    const rankingScope = document.getElementById('rankingScope');
+    if (rankingScope) {
+      const prevRankVal = rankingScope.value;
+      rankingScope.innerHTML = options;
+      if (prevRankVal && [...rankingScope.options].some(o => o.value === prevRankVal)) {
+        rankingScope.value = prevRankVal;
+      }
+    }
   }
 
   function toggleResultFields() {
     const type = document.getElementById('resultType').value;
+    const isRon = type === 'ron' || type === 'doubleRon';
+    const isDoubleRon = type === 'doubleRon';
+
     const winnerIdx = Number(document.getElementById('winner').value || 0);
     const { dealer } = getCurrentRoundInfo();
     const isOyaWin = winnerIdx === dealer;
 
     document.getElementById('winnerWrap').style.display = type === 'draw' ? 'none' : 'block';
-    document.getElementById('loserWrap').style.display = type === 'ron' ? 'block' : 'none';
+    document.getElementById('winner2Wrap').style.display = isDoubleRon ? 'block' : 'none';
+    document.getElementById('loserWrap').style.display = isRon ? 'block' : 'none';
 
-    document.getElementById('ronInputWrap').style.display = type === 'ron' ? 'block' : 'none';
+    const winnerLabel = document.getElementById('winnerLabel');
+    if (winnerLabel) winnerLabel.textContent = isDoubleRon ? '和了者1（上家）' : '和了者';
+
+    document.getElementById('ronInputWrap').style.display = isRon ? 'block' : 'none';
+    const ron2Wrap = document.getElementById('ron2InputWrap');
+    if (ron2Wrap) ron2Wrap.style.display = isDoubleRon ? 'block' : 'none';
+
     document.getElementById('tsumoOyaWrap').style.display = (type === 'tsumo' && isOyaWin) ? 'block' : 'none';
     document.getElementById('tsumoKoWrap').style.display = (type === 'tsumo' && !isOyaWin) ? 'block' : 'none';
     document.getElementById('drawTenpaiWrap').style.display = type === 'draw' ? 'block' : 'none';
@@ -790,13 +1171,15 @@
   function populatePlayerControls() {
     const n = getActiveMode();
     const winner = document.getElementById('winner');
+    const winner2 = document.getElementById('winner2'); // ★追加
     const loser = document.getElementById('loser');
     const riichiGroup = document.getElementById('riichiGroup');
     const tenpaiGroup = document.getElementById('tenpaiGroup');
     const furoGroup = document.getElementById('furoGroup');
-    const prevW = winner.value, prevL = loser.value;
+    const prevW = winner.value, prevW2 = winner2?.value || '', prevL = loser.value; // ★変更
 
     winner.innerHTML = '';
+    if (winner2) winner2.innerHTML = ''; // ★追加
     loser.innerHTML = '';
     riichiGroup.innerHTML = '';
     if (tenpaiGroup) tenpaiGroup.innerHTML = '';
@@ -811,6 +1194,7 @@
     for (let i = 0; i < n; i++) {
       const name = state.names[i];
       winner.innerHTML += `<option value="${i}">${name}</option>`;
+      if (winner2) winner2.innerHTML += `<option value="${i}">${name}</option>`; // ★追加
       loser.innerHTML += `<option value="${i}">${name}</option>`;
       riichiGroup.innerHTML += `
         <label class="riichi-chip">
@@ -821,17 +1205,17 @@
           <label class="riichi-chip">
             <input type="checkbox" id="furo${i}" value="${i}" onchange="onRiichiFuroChange(${i}, 'furo')" /> ${name}
           </label>`;
+      }
       if (tenpaiGroup) {
         tenpaiGroup.innerHTML += `
           <label class="riichi-chip">
             <input type="checkbox" id="tenpai${i}" value="${i}" /> ${name}
           </label>`;
       }
-
-      }
     }
 
     if (prevW !== '' && Number(prevW) < n) winner.value = prevW;
+    if (winner2 && prevW2 !== '' && Number(prevW2) < n) winner2.value = prevW2; // ★追加
     if (prevL !== '' && Number(prevL) < n) loser.value = prevL;
   }
 
@@ -849,6 +1233,7 @@
       const type = document.getElementById('resultType').value;
       const hasInput =
         (type === 'ron' && document.getElementById('ronPoint').value) ||
+        (type === 'doubleRon' && document.getElementById('ronPoint').value && document.getElementById('ronPoint2').value) ||
         (type === 'tsumo' && (document.getElementById('tsumoOyaPoint').value || document.getElementById('tsumoKoPayKo').value)) ||
         type === 'draw';
       if (hasInput) {
@@ -864,10 +1249,15 @@
     const label = document.getElementById('handLabel').value.trim() || `${state.hands.length + 1}局目`;
     const type = document.getElementById('resultType').value;
     const winner = type === 'draw' ? null : Number(document.getElementById('winner').value);
-    const loser = type === 'ron' ? Number(document.getElementById('loser').value) : null;
+    const winner2 = type === 'doubleRon' ? Number(document.getElementById('winner2').value) : null;
+    const loser = (type === 'ron' || type === 'doubleRon') ? Number(document.getElementById('loser').value) : null;
 
-    if (type === 'ron' && winner === loser) {
+    if ((type === 'ron' || type === 'doubleRon') && (winner === loser || (type === 'doubleRon' && winner2 === loser))) {
       errEl.textContent = '和了者と放銃者が同じです。';
+      return;
+    }
+    if (type === 'doubleRon' && winner === winner2) {
+      errEl.textContent = '和了者1と和了者2が同じです。';
       return;
     }
 
@@ -896,7 +1286,7 @@
 
     const { dealer } = getCurrentRoundInfo();
     const dealerTenpai = type === 'draw' ? Boolean(document.getElementById('tenpai' + dealer)?.checked) : false;
-    state.hands.push({ label, type, winner, loser, riichi, furo, scores, dealerTenpai });
+    state.hands.push({ label, type, winner, winner2, loser, riichi, furo, scores, dealerTenpai });
     saveState();
 
     for (let i = 0; i < n; i++) {
@@ -911,6 +1301,9 @@
     document.getElementById('tsumoOyaPoint').value = '';
     document.getElementById('tsumoKoPayKo').value = '';
     document.getElementById('tsumoKoPayOya').value = '';
+    document.getElementById('ronPoint').value = '';
+    const rp2 = document.getElementById('ronPoint2');
+    if (rp2) rp2.value = '';
 
     renderAll();
 
@@ -964,6 +1357,7 @@
       (h.riichi || []).forEach(p => { if (stats[p]) stats[p].riichi++; });
       (h.furo || []).forEach(p => { if (stats[p]) stats[p].furo++; });
       if (h.winner !== null && stats[h.winner]) stats[h.winner].win++;
+      if (h.winner2 !== null && h.winner2 !== undefined && stats[h.winner2]) stats[h.winner2].win++;
       if (h.loser !== null && stats[h.loser]) stats[h.loser].dealIn++;
     });
 
@@ -1040,10 +1434,12 @@
     const { names, hands } = getDisplayData();
     const tbody = document.getElementById('historyBody');
     tbody.innerHTML = hands.map((h, idx) => {
-      const typeLabel = h.type === 'ron' ? 'ロン' : h.type === 'tsumo' ? 'ツモ' : '流局';
+      const typeLabel = h.type === 'ron' ? 'ロン' : h.type === 'doubleRon' ? 'ダブロン' : h.type === 'tsumo' ? 'ツモ' : '流局';
       const detail = h.type === 'ron'
         ? `${names[h.winner]} → ${names[h.loser]}`
-        : h.type === 'tsumo' ? `${names[h.winner]}` : '-';
+        : h.type === 'doubleRon'
+          ? `${names[h.winner]}, ${names[h.winner2]} → ${names[h.loser]}`
+          : h.type === 'tsumo' ? `${names[h.winner]}` : '-';
       const riichiText = h.riichi.length ? h.riichi.map(p => names[p]).join(', ') : '-';
       const actionCell = viewingGame
         ? `<span style="color:var(--muted); font-size:0.8rem;">閲覧中</span>`
@@ -1085,6 +1481,7 @@
         (h.riichi || []).forEach(p => { if (ranked[p]) ranked[p].riichi++; });
         (h.furo || []).forEach(p => { if (ranked[p]) ranked[p].furo++; });
         if (h.winner !== null && ranked[h.winner]) ranked[h.winner].win++;
+        if (h.winner2 !== null && h.winner2 !== undefined && ranked[h.winner2]) ranked[h.winner2].win++;
         if (h.loser !== null && ranked[h.loser]) ranked[h.loser].dealIn++;
       });
 
@@ -1130,12 +1527,12 @@
       const avgRank = (t.rankSum / t.games).toFixed(2);
       return `
         <tr>
-          <td><strong>${t.name}</strong></td>
+          <td><strong class="player-link" onclick="openPlayerModal('${t.name.replace(/'/g, "\\'")}', document.getElementById('totalScope').value)">${t.name}</strong></td>
           <td>${t.games}<span style="font-size:0.8rem; color:var(--muted);">(${t.totalHands}局)</span></td>
           <td style="color:${ptColor}; font-weight:bold;">${ptText}</td>
           <td>${avgRank}</td>
           <td>${fmtRate(t.first, t.games)}<span style="font-size:0.8rem; color:var(--muted);">(${t.first}回)</span></td>
-          <td>${fmtRate(t.last, t.games)}<span style="font-size:0.8rem; color:var(--muted);">(${t.last}回)</span></td>
+          <td>${fmtRate(t.games - t.last, t.games)}</td>
           <td>
             <div class="rate-grid">
               <span class="r-label">副露</span><span class="r-pct">${fmtRate(t.furo, t.totalHands)}</span><span class="r-count">(${t.furo}回)</span>
@@ -1159,7 +1556,7 @@
         honba += 1;
         if (!h.dealerTenpai) roundIdx += 1;
       } else {
-        if (h.winner === dealer) {
+        if (h.winner === dealer || h.winner2 === dealer) {
           honba += 1;
         } else {
           roundIdx += 1;
@@ -1194,6 +1591,7 @@
 
     const type = document.getElementById('resultType').value;
     const winner = Number(document.getElementById('winner').value);
+    const winner2 = Number(document.getElementById('winner2')?.value || 0); // ★追加
     const loser = Number(document.getElementById('loser').value);
     const { honba, dealer } = getCurrentRoundInfo();
     const nextScores = [...baseScores];
@@ -1225,9 +1623,28 @@
       nextScores[winner] += total;
       nextScores[loser] -= total;
 
+    } else if (type === 'doubleRon') {
+      if (winner === loser || winner2 === loser) {
+        errEl.textContent = '和了者と放銃者が同じです。';
+        return;
+      }
+      if (winner === winner2) {
+        errEl.textContent = '和了者1と和了者2が同じです。';
+        return;
+      }
+      const pt1 = Number(document.getElementById('ronPoint').value);
+      const pt2 = Number(document.getElementById('ronPoint2').value);
+      if (!pt1 || !pt2) {
+        errEl.textContent = '和了者1・2のロン和了点を両方入力してください。';
+        return;
+      }
+      const honbaBonus = honba * 300;
+      nextScores[winner] += pt1 + honbaBonus;
+      nextScores[winner2] += pt2 + honbaBonus;
+      nextScores[loser] -= (pt1 + pt2 + honbaBonus * 2);
+
     } else if (type === 'tsumo') {
       if (winner === dealer) {
-        // 親ツモ（サンマはツモ損ありで子2人分、ヨンマは子3人分）
         const pt = Number(document.getElementById('tsumoOyaPoint').value);
         if (!pt) {
           errEl.textContent = '子1人あたりの支払い点を入力してください。';
@@ -1239,7 +1656,6 @@
           else nextScores[i] -= pay;
         }
       } else {
-        // 子ツモ（サンマはツモ損ありで子1人＋親1人、ヨンマは子2人＋親1人）
         const ptKo = Number(document.getElementById('tsumoKoPayKo').value);
         const ptOya = Number(document.getElementById('tsumoKoPayOya').value);
         if (!ptKo || !ptOya) {
@@ -1389,7 +1805,7 @@
     const scope = document.getElementById('totalScope')?.value || 'all';
     const btn = document.getElementById('deleteSessionBtn');
     if (!btn) return;
-    if (scope.startsWith('all')) {
+    if (scope.startsWith('all') || scope.startsWith('y:') || scope.startsWith('m:')) {
       btn.disabled = true;
       btn.style.opacity = '0.4';
       btn.style.cursor = 'not-allowed';
@@ -1403,7 +1819,7 @@
   function deleteSelectedSession() {
     const scopeEl = document.getElementById('totalScope');
     const scope = scopeEl?.value || 'all';
-    if (scope.startsWith('all')) return;
+    if (scope.startsWith('all') || scope.startsWith('y:') || scope.startsWith('m:')) return;
 
     let targetId = null;
     let targetTitle = '';
@@ -1449,6 +1865,14 @@
     if (scope === 'all:3') {
       return state.savedGames.filter(g => g.mode === 3);
     }
+    if (scope.startsWith('y:')) {
+      const year = scope.slice(2);
+      return state.savedGames.filter(g => (g.date || '').startsWith(year));
+    }
+    if (scope.startsWith('m:')) {
+      const ym = scope.slice(2); // 例: "2026/12"
+      return state.savedGames.filter(g => (g.date || '').startsWith(ym));
+    }
     return state.savedGames; // 'all'
   }
 
@@ -1480,6 +1904,291 @@
     } else if (changedType === 'furo' && furoEl.checked) {
       riichiEl.checked = false;
     }
+  }
+
+  // 指定スコープのプレイヤー別通算データを配列で返す
+  function aggregatePlayerStats(scope) {
+    const targetGames = getFilteredTotalGames(scope);
+    const totals = {};
+
+    targetGames.forEach(game => {
+      const mode = game.mode === 3 ? 3 : 4;
+      const n = mode;
+      const ranked = game.names.slice(0, n).map((name, i) => ({
+        i, name, score: game.finalScores[i], riichi: 0, furo: 0, win: 0, dealIn: 0
+      }));
+
+      (game.hands || []).forEach(h => {
+        (h.riichi || []).forEach(p => { if (ranked[p]) ranked[p].riichi++; });
+        (h.furo || []).forEach(p => { if (ranked[p]) ranked[p].furo++; });
+        if (h.winner !== null && ranked[h.winner]) ranked[h.winner].win++;
+        if (h.winner2 !== null && h.winner2 !== undefined && ranked[h.winner2]) ranked[h.winner2].win++;
+        if (h.loser !== null && ranked[h.loser]) ranked[h.loser].dealIn++;
+      });
+
+      const handCount = (game.hands || []).length;
+      ranked.sort((a, b) => b.score - a.score || a.i - b.i);
+
+      const pts = [];
+      let othersSum = 0;
+      for (let i = 1; i < ranked.length; i++) {
+        pts[i] = calcPoints(ranked[i].score, i, mode, game);
+        othersSum += pts[i];
+      }
+      if (ranked.length > 0) pts[0] = -othersSum;
+
+      ranked.forEach((p, rankIdx) => {
+        if (!totals[p.name]) {
+          totals[p.name] = {
+            name: p.name, games: 0, points: 0, rankSum: 0,
+            first: 0, last: 0, win: 0, dealIn: 0, riichi: 0, furo: 0, totalHands: 0
+          };
+        }
+        const t = totals[p.name];
+        t.games += 1;
+        t.points += pts[rankIdx];
+        t.rankSum += rankIdx + 1;
+        if (rankIdx === 0) t.first += 1;
+        if (rankIdx === n - 1) t.last += 1;
+        t.win += p.win;
+        t.dealIn += p.dealIn;
+        t.riichi += p.riichi;
+        t.furo += p.furo;
+        t.totalHands += handCount;
+      });
+    });
+
+    return Object.values(totals);
+  }
+
+  function switchTab(tabName) {
+    document.getElementById('tab-main').style.display = tabName === 'main' ? '' : 'none';
+    document.getElementById('tab-ranking').style.display = tabName === 'ranking' ? '' : 'none';
+
+    const btns = document.querySelectorAll('.tab-btn');
+    btns[0].classList.toggle('active', tabName === 'main');
+    btns[1].classList.toggle('active', tabName === 'ranking');
+
+    if (tabName === 'ranking') {
+      renderRanking();
+    }
+  }
+
+  function renderRanking() {
+    const scopeEl = document.getElementById('rankingScope');
+    const scope = scopeEl ? scopeEl.value : 'all';
+    const container = document.getElementById('rankingContainer');
+    if (!container) return;
+
+    const players = aggregatePlayerStats(scope);
+
+    if (!players.length) {
+      container.innerHTML = '<div style="color:var(--muted); font-size:0.85rem;">まだ保存された半荘データがありません。</div>';
+      return;
+    }
+
+    const categories = [
+      { label: '累計Pt', getVal: p => p.points, fmt: v => (v > 0 ? `+${v.toFixed(0)}` : `${v.toFixed(0)}`), asc: false },
+      { label: '平均着順', getVal: p => p.rankSum / p.games, fmt: v => v.toFixed(2), asc: true },
+      { label: 'トップ率', getVal: p => p.first / p.games, fmt: v => `${(v * 100).toFixed(1)}%`, asc: false },
+      { label: 'ラス回避率', getVal: p => (p.games - p.last) / p.games, fmt: v => `${(v * 100).toFixed(1)}%`, asc: false },
+      { label: '和了率', getVal: p => (p.totalHands ? p.win / p.totalHands : 0), fmt: v => `${(v * 100).toFixed(1)}%`, asc: false },
+      { label: '放銃率', getVal: p => (p.totalHands ? p.dealIn / p.totalHands : 0), fmt: v => `${(v * 100).toFixed(1)}%`, asc: true },
+      { label: 'リーチ率', getVal: p => (p.totalHands ? p.riichi / p.totalHands : 0), fmt: v => `${(v * 100).toFixed(1)}%`, asc: false },
+      { label: '副露率', getVal: p => (p.totalHands ? p.furo / p.totalHands : 0), fmt: v => `${(v * 100).toFixed(1)}%`, asc: false }
+    ];
+
+    container.innerHTML = categories.map(cat => {
+      const sorted = [...players].sort((a, b) => {
+        const va = cat.getVal(a);
+        const vb = cat.getVal(b);
+        return cat.asc ? va - vb : vb - va;
+      });
+
+      const rows = sorted.map((p, idx) => {
+        const rankColor = idx === 0 ? '#facc15' : idx === 1 ? '#cbd5e1' : idx === 2 ? '#d97706' : 'var(--muted)';
+        return `
+          <div class="rank-row">
+            <span class="rank-num" style="color:${rankColor};">${idx + 1}</span>
+            <span class="rank-name">${p.name}</span>
+            <span class="rank-sub">(${p.games}戦)</span>
+            <span class="rank-val">${cat.fmt(cat.getVal(p))}</span>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="rank-card">
+          <div class="rank-title">${cat.label}</div>
+          ${rows}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openPlayerModal(playerName, scope) {
+    const targetGames = getFilteredTotalGames(scope);
+    let games = 0, totalHands = 0, points = 0, rankSum = 0;
+    let rankCounts = [0, 0, 0, 0];
+    let win = 0, dealIn = 0, riichi = 0, furo = 0;
+    let bestScore = -Infinity, worstScore = Infinity;
+    let scoreSum = 0;
+
+    targetGames.forEach(game => {
+      const mode = game.mode === 3 ? 3 : 4;
+      const idx = game.names.slice(0, mode).indexOf(playerName);
+      if (idx === -1) return;
+
+      const ranked = game.names.slice(0, mode).map((name, i) => ({
+        i, name, score: game.finalScores[i]
+      })).sort((a, b) => b.score - a.score || a.i - b.i);
+
+      const rankIdx = ranked.findIndex(p => p.name === playerName);
+      const pts = [];
+      let othersSum = 0;
+      for (let i = 1; i < ranked.length; i++) {
+        pts[i] = calcPoints(ranked[i].score, i, mode, game);
+        othersSum += pts[i];
+      }
+      if (ranked.length > 0) pts[0] = -othersSum;
+
+      games += 1;
+      totalHands += (game.hands || []).length;
+      points += pts[rankIdx];
+      rankSum += rankIdx + 1;
+      rankCounts[rankIdx] = (rankCounts[rankIdx] || 0) + 1;
+
+      const sc = game.finalScores[idx];
+      scoreSum += sc;
+      if (sc > bestScore) bestScore = sc;
+      if (sc < worstScore) worstScore = sc;
+
+      (game.hands || []).forEach(h => {
+        if ((h.riichi || []).includes(idx)) riichi++;
+        if ((h.furo || []).includes(idx)) furo++;
+        if (h.winner === idx) win++;
+        if (h.winner2 === idx) win++;
+        if (h.loser === idx) dealIn++;
+      });
+    });
+
+    if (games === 0) return;
+
+    const fmtPct = (cnt, tot) => tot > 0 ? `${(cnt / tot * 100).toFixed(1)}%` : '-';
+    const ptColor = points > 0 ? '#4ade80' : points < 0 ? '#f87171' : '#f8fafc';
+    const ptText = points > 0 ? `+${points.toFixed(0)}` : points.toFixed(0);
+    const scopeEl = document.getElementById('totalScope');
+    const scopeLabel = scopeEl?.options[scopeEl.selectedIndex]?.text || '全期間';
+
+    document.getElementById('playerModalTitle').textContent = playerName;
+    document.getElementById('playerModalSub').textContent = `集計範囲：${scopeLabel}`;
+
+    const r1 = games ? (rankCounts[0] / games * 100) : 0;
+    const r2 = games ? (rankCounts[1] / games * 100) : 0;
+    const r3 = games ? (rankCounts[2] / games * 100) : 0;
+    const r4 = games ? (rankCounts[3] / games * 100) : 0;
+
+    // 親のグリッドCSSの影響を受けないようblock表示に
+    const gridEl = document.getElementById('playerModalGrid');
+    gridEl.style.display = 'block';
+
+    gridEl.innerHTML = `
+      <!-- 上段：累計Pt＋主要成績 -->
+      <div class="modal-hero">
+        <div>
+          <div class="hero-pt-label">累計Pt</div>
+          <div class="hero-pt-val" style="color:${ptColor};">${ptText}</div>
+        </div>
+        <div class="hero-sub-grid">
+          <div>
+            <div class="hero-sub-label">平均着順</div>
+            <div class="hero-sub-val">${(rankSum / games).toFixed(2)}</div>
+          </div>
+          <div>
+            <div class="hero-sub-label">半荘 / 局</div>
+            <div class="hero-sub-val">${games} / ${totalHands}</div>
+          </div>
+          <div>
+            <div class="hero-sub-label">ラス回避率</div>
+            <div class="hero-sub-val">${fmtPct(games - rankCounts[3], games)}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中段：着順分布（棒グラフ） -->
+      <div class="modal-section">
+        <div class="modal-section-title">着順分布</div>
+        <div class="rank-chart">
+          <div class="rank-col">
+            <div class="rank-col-pct">${r1.toFixed(1)}%</div>
+            <div class="rank-col-count">${rankCounts[0]}回</div>
+            <div class="rank-col-track"><div class="rank-col-bar" style="height:${r1}%; background:#facc15;"></div></div>
+            <div class="rank-col-label">1着</div>
+          </div>
+          <div class="rank-col">
+            <div class="rank-col-pct">${r2.toFixed(1)}%</div>
+            <div class="rank-col-count">${rankCounts[1]}回</div>
+            <div class="rank-col-track"><div class="rank-col-bar" style="height:${r2}%; background:#60a5fa;"></div></div>
+            <div class="rank-col-label">2着</div>
+          </div>
+          <div class="rank-col">
+            <div class="rank-col-pct">${r3.toFixed(1)}%</div>
+            <div class="rank-col-count">${rankCounts[2]}回</div>
+            <div class="rank-col-track"><div class="rank-col-bar" style="height:${r3}%; background:#4ade80;"></div></div>
+            <div class="rank-col-label">3着</div>
+          </div>
+          <div class="rank-col">
+            <div class="rank-col-pct">${r4.toFixed(1)}%</div>
+            <div class="rank-col-count">${rankCounts[3]}回</div>
+            <div class="rank-col-track"><div class="rank-col-bar" style="height:${r4}%; background:#f87171;"></div></div>
+            <div class="rank-col-label">4着</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下段：打牌スタッツ＆素点 -->
+      <div class="modal-section">
+        <div class="modal-section-title">打牌スタッツ・素点</div>
+        <div class="stats-grid-4">
+          <div>
+            <div class="stat-mini-label">和了率</div>
+            <div class="stat-mini-val">${fmtPct(win, totalHands)}</div>
+          </div>
+          <div>
+            <div class="stat-mini-label">放銃率</div>
+            <div class="stat-mini-val">${fmtPct(dealIn, totalHands)}</div>
+          </div>
+          <div>
+            <div class="stat-mini-label">リーチ率</div>
+            <div class="stat-mini-val">${fmtPct(riichi, totalHands)}</div>
+          </div>
+          <div>
+            <div class="stat-mini-label">副露率</div>
+            <div class="stat-mini-val">${fmtPct(furo, totalHands)}</div>
+          </div>
+        </div>
+        <div class="stats-grid-3">
+          <div>
+            <div class="stat-mini-label">平均素点</div>
+            <div class="stat-mini-val">${Math.round(scoreSum / games).toLocaleString()}</div>
+          </div>
+          <div>
+            <div class="stat-mini-label">最高得点</div>
+            <div class="stat-mini-val">${bestScore.toLocaleString()}</div>
+          </div>
+          <div>
+            <div class="stat-mini-label">最低得点</div>
+            <div class="stat-mini-val">${worstScore.toLocaleString()}</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('playerModal').style.display = 'flex';
+  }
+
+  function closePlayerModal() {
+    document.getElementById('playerModal').style.display = 'none';
   }
 
   function renderAll() {

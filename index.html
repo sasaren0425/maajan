@@ -2770,31 +2770,40 @@
     }));
 
     // ★② 左に固定する縦軸（Y軸）だけ描画
-    // ★② 左に固定する縦軸（Y軸）だけ描画
     totalPtYAxisChart = new Chart(yCanvas.getContext('2d'), {
       type: 'line',
-      data: { labels: [''], datasets: [] },
+      data: { labels: ['0'], datasets: [] },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
-        // left: 6 で左端の切れを防ぎ、right: 0 で本体にピッタリくっつける
-        layout: { padding: { top: 8, bottom: 38, left: 6, right: 0 } },
+        // bottomの手動指定をなくして、本体と同じ余白計算に任せる
+        layout: { padding: { top: 8, bottom: 0, left: 6, right: 0 } },
         plugins: { legend: { display: false }, tooltip: { enabled: false } },
         scales: {
-          x: { display: false },
+          x: {
+            // ★本体と全く同じ高さになるよう、透明なX軸＆タイトルを置く
+            ticks: { color: 'transparent' },
+            grid: { display: false },
+            border: { display: false },
+            title: {
+              display: true,
+              text: '半荘',
+              color: 'transparent',
+              font: { size: 11 }
+            }
+          },
           y: {
             min: yMin,
             max: yMax,
-            // ★縦軸の横幅をコンテナいっぱいにして、数字と縦線を右寄せにする
             afterFit(axis) {
-              axis.width = 48; // 必要に応じて 46〜54 くらいで調整
+              axis.width = 48;
             },
             ticks: {
               color: '#94a3b8',
               stepSize: step,
               font: { size: 11 },
-              padding: 4 // 数字と縦線のすき間
+              padding: 4
             },
             grid: { display: false },
             border: { color: '#334155' }

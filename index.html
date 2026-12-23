@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>麻雀記録</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -250,14 +251,16 @@
     /* 上段：累計Pt＋主要3指標 */
     .modal-hero {
       display: flex;
-      justify-content: space-between;
+      flex-direction: column; /* 横並びから縦並びに変更 */
       align-items: center;
+      justify-content: space-between;
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 10px;
       padding: 12px 14px;
       margin-bottom: 12px;
       gap: 12px;
+      text-align: center;
     }
     .hero-pt-label {
       font-size: 0.72rem;
@@ -269,11 +272,11 @@
       line-height: 1.2;
     }
     .hero-sub-grid {
+      width: 100%;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      flex: 1;
-      text-align: center;
+      grid-template-columns: repeat(4, 1fr); /* 4列均等に */
+      gap: 8px;
+      border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px;
     }
     .hero-sub-label {
       font-size: 0.68rem;
@@ -436,6 +439,15 @@
       <button style="margin:0; width:auto; padding:6px 12px; font-size:0.8rem;" onclick="saveCurrentGame()">半荘終了・保存</button>
       <button class="danger" onclick="resetGame()">対局をリセット</button>
     </h1>
+    <div style="display:flex; gap:10px; margin-top:12px;">
+      <button type="button" onclick="exportData()" style="flex:1; margin:0; padding:10px; border-radius:8px; background:#334155; color:#f8fafc; border:1px solid #475569; font-weight:bold; font-size:0.85rem; cursor:pointer;">
+        データをバックアップ
+      </button>
+      <button type="button" onclick="document.getElementById('importFileInput').click()" style="flex:1; margin:0; padding:10px; border-radius:8px; background:#334155; color:#f8fafc; border:1px solid #475569; font-weight:bold; font-size:0.85rem; cursor:pointer;">
+        データを復元
+      </button>
+      <input id="importFileInput" type="file" accept=".json" style="display:none;" onchange="importData(event)">
+    </div>
 
     <!-- 過去履歴の閲覧中バナー（普段は非表示） -->
     <div id="viewingBanner" class="card" style="display:none; background:#1e3a8a; border:1px solid #3b82f6; padding:10px 16px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -688,16 +700,58 @@
     </div>
     <div id="rankingContainer" class="ranking-grid"></div>
   </div>
+  <details class="card" style="margin-top:12px;" ontoggle="if(this.open) renderTotalPtChart()">
+    <summary style="cursor:pointer; font-weight:bold; font-size:0.95rem; user-select:none;">
+      累計Pt推移グラフを見る
+    </summary>
+    <div style="margin-top:12px; height:260px; position:relative;">
+      <canvas id="totalPtChart"></canvas>
+    </div>
+  </details>
 </div>
 <!-- 個人詳細モーダル -->
 <div id="playerModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this) closePlayerModal()">
   <div class="modal-card">
-    <div class="modal-header">
-      <div id="playerModalTitle" class="modal-title"></div>
-      <button type="button" class="modal-close" onclick="closePlayerModal()">×</button>
+    <div id="playerModalCapture" style="padding:12px; border-radius:10px; background:#1e293b;">
+      <div class="modal-header">
+        <div id="playerModalTitle" class="modal-title"></div>
+        <button type="button" class="modal-close" onclick="closePlayerModal()">×</button>
+      </div>
+      <div id="playerModalSub" style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;"></div>
+      <div id="playerModalGrid" class="detail-grid"></div>
     </div>
-    <div id="playerModalSub" style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;"></div>
-    <div id="playerModalGrid" class="detail-grid"></div>
+    <button type="button" onclick="sharePlayerModalImage()" style="width:100%; margin-top:12px; padding:10px; border-radius:8px; background:#2563eb; color:#fff; border:none; font-weight:bold; font-size:0.9rem; cursor:pointer;">
+      画像でシェア / 保存
+    </button>
+  </div>
+</div>
+<!-- 局編集モーダル -->
+<div id="editHandModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this) closeEditHandModal()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">局の記録を編集</div>
+      <button type="button" class="modal-close" onclick="closeEditHandModal()">×</button>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label style="display:block; font-size:0.85rem; color:var(--muted); margin-bottom:4px;">局名（ラベル）</label>
+      <input type="text" id="editHandLabel" style="width:100%; box-sizing:border-box;" />
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label style="display:block; font-size:0.85rem; color:var(--muted); margin-bottom:4px;">リーチ</label>
+      <div id="editRiichiGroup" class="riichi-group"></div>
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <label style="display:block; font-size:0.85rem; color:var(--muted); margin-bottom:4px;">副露（鳴き）</label>
+      <div id="editFuroGroup" class="riichi-group"></div>
+    </div>
+
+    <div style="display:flex; gap:8px;">
+      <button type="button" onclick="saveEditHand()" style="flex:1; margin:0; background:#2563eb; color:#fff;">保存</button>
+      <button type="button" onclick="closeEditHandModal()" style="flex:1; margin:0; background:#334155; color:#fff;">キャンセル</button>
+    </div>
   </div>
 </div>
 
@@ -725,7 +779,23 @@
   if (state.currentSession === undefined) state.currentSession = null;
 
   let chart = null;
+  let totalPtChart = null;
   let viewingGame = null;
+
+  let fixedOldData = false;
+  state.savedGames.forEach(g => {
+    const m = g.mode === 3 ? 3 : 4;
+    const totalPts = getRuleConfig(m, g).totalPoints;
+    const remKyotaku = totalPts - g.finalScores.slice(0, m).reduce((s, v) => s + v, 0);
+    if (remKyotaku > 0) {
+      const top = g.finalScores.slice(0, m)
+        .map((score, i) => ({ i, score }))
+        .sort((a, b) => b.score - a.score || a.i - b.i)[0];
+      g.finalScores[top.i] += remKyotaku;
+      fixedOldData = true;
+    }
+  });
+  if (fixedOldData) saveState();
 
   // 現在アクティブな人数モードを取得（3 or 4）
   function getActiveMode(game = null) {
@@ -931,6 +1001,15 @@
 
     const lastScores = state.hands[state.hands.length - 1].scores.slice(0, cfg.playerCount);
     const drawCount = state.hands.filter(h => h.type === 'draw').length;
+
+    // 供託のトップ取り（同点なら起家＝番号が早い人優先）
+    const kyotaku = cfg.totalPoints - lastScores.reduce((sum, s) => sum + s, 0);
+    if (kyotaku > 0) {
+      const ranked = lastScores
+        .map((score, i) => ({ i, score }))
+        .sort((a, b) => b.score - a.score || a.i - b.i);
+      lastScores[ranked[0].i] += kyotaku;
+    }
 
     state.savedGames.unshift({
       id: Date.now(),
@@ -1361,15 +1440,20 @@
     document.getElementById('totalHands').textContent = hands.length;
     const drawCount = hands.filter(h => h.type === 'draw').length;
     document.getElementById('totalDraws').textContent = drawCount;
+    const kyotaku = viewingGame ? 0 : getCurrentKyotaku(hands);
     const kyotakuEl = document.getElementById('currentKyotaku');
-    if (kyotakuEl) kyotakuEl.textContent = getCurrentKyotaku(hands).toLocaleString();
+    if (kyotakuEl) kyotakuEl.textContent = kyotaku.toLocaleString();
 
     const stats = [];
     for (let i = 0; i < n; i++) {
+      const displayScore = viewingGame && viewingGame.finalScores
+        ? viewingGame.finalScores[i]
+        : (hands.length ? hands[hands.length - 1].scores[i] : cfg.startScore);
+
       stats.push({
         i,
         name: names[i],
-        score: hands.length ? hands[hands.length - 1].scores[i] : cfg.startScore,
+        score: displayScore,
         riichi: 0,
         furo: 0,
         win: 0,
@@ -1386,6 +1470,13 @@
     });
 
     const ranked = [...stats].sort((a, b) => b.score - a.score || a.i - b.i);
+
+    if (viewingGame && ranked.length > 0) {
+      const remKyotaku = cfg.totalPoints - ranked.reduce((sum, p) => sum + p.score, 0);
+      if (remKyotaku > 0) {
+        ranked[0].score += remKyotaku;
+      }
+    }
 
     const tbody = document.getElementById('summaryBody');
     const pts = [];
@@ -1466,8 +1557,11 @@
           : h.type === 'tsumo' ? `${names[h.winner]}` : '-';
       const riichiText = h.riichi.length ? h.riichi.map(p => names[p]).join(', ') : '-';
       const actionCell = viewingGame
-        ? `<span style="color:var(--muted); font-size:0.8rem;">閲覧中</span>`
-        : `<button class="danger" onclick="deleteHand(${idx})">削除</button>`;
+        ? `<button style="margin:0; width:auto; padding:4px 8px; font-size:0.8rem;" onclick="openEditHandModal(${idx})">編集</button>`
+        : `<div style="display:flex; gap:4px; justify-content:center;">
+             <button style="margin:0; width:auto; padding:4px 8px; font-size:0.8rem;" onclick="openEditHandModal(${idx})">編集</button>
+             <button class="danger" style="margin:0; width:auto; padding:4px 8px; font-size:0.8rem;" onclick="deleteHand(${idx})">削除</button>
+           </div>`;
       return `
         <tr>
           <td>${h.label}</td>
@@ -1568,6 +1662,7 @@
         </tr>
       `;
     }).join('');
+    renderTotalPtChart();
   }
 
   function getCurrentRoundInfo() {
@@ -1990,7 +2085,8 @@
           totals[p.name] = {
             name: p.name, games: 0, points: 0, rankSum: 0,
             first: 0, last: 0, win: 0, dealIn: 0, riichi: 0, furo: 0, totalHands: 0,
-            bestScore: -Infinity, winScoreSum: 0, winCount: 0 // ★追加
+            bestScore: -Infinity, winScoreSum: 0, winCount: 0,
+            second: 0
           };
         }
         const t = totals[p.name];
@@ -1998,6 +2094,7 @@
         t.points += pts[rankIdx];
         t.rankSum += rankIdx + 1;
         if (rankIdx === 0) t.first += 1;
+        if (rankIdx === 1) t.second += 1;
         if (rankIdx === n - 1) t.last += 1;
         t.win += p.win;
         t.dealIn += p.dealIn;
@@ -2049,6 +2146,12 @@
         fmt: (v, p) => `${v}回`,
         asc: false
       },
+      {
+        label: '連対率',
+        getVal: p => p.games ? (p.first + p.second) / p.games : 0,
+        fmt: v => `${(v * 100).toFixed(1)}%`,
+        asc: false
+      },
       { label: 'ラス回避率', getVal: p => (p.games - p.last) / p.games, fmt: v => `${(v * 100).toFixed(1)}%`, asc: false },
       { label: '和了率', getVal: p => (p.totalHands ? p.win / p.totalHands : 0), fmt: v => `${(v * 100).toFixed(1)}%`, asc: false },
       { label: '放銃率', getVal: p => (p.totalHands ? p.dealIn / p.totalHands : 0), fmt: v => `${(v * 100).toFixed(1)}%`, asc: true },
@@ -2090,6 +2193,8 @@
         </details>
       `;
     }).join('');
+    const ptDetails = document.getElementById('totalPtChart')?.closest('details');
+    if (ptDetails && ptDetails.open) renderTotalPtChart();
   }
 
   function openPlayerModal(playerName, scope) {
@@ -2199,6 +2304,10 @@
             <div class="hero-sub-label">ラス回避率</div>
             <div class="hero-sub-val">${fmtPct(games - rankCounts[3], games)}</div>
           </div>
+          <div>
+            <div class="hero-sub-label">連対率</div>
+            <div class="hero-sub-val">${fmtPct(rankCounts[0] + rankCounts[1], games)}</div>
+          </div>
         </div>
       </div>
 
@@ -2280,6 +2389,323 @@
 
   function closePlayerModal() {
     document.getElementById('playerModal').style.display = 'none';
+  }
+
+  const BACKUP_KEY = 'mahjong_mleague_state';
+
+  // 書き出し（ダウンロード）
+  function exportData() {
+    const raw = localStorage.getItem(BACKUP_KEY);
+    if (!raw) {
+      alert('バックアップするデータがありません。');
+      return;
+    }
+    const data = { [BACKUP_KEY]: raw };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const today = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `mahjong_backup_${today}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // 読み込み（復元）
+  function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (!confirm('現在の麻雀データをバックアップの内容で上書きします。よろしいですか？')) {
+      event.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (!data[BACKUP_KEY]) {
+          alert('麻雀アプリのバックアップデータが見つかりませんでした。');
+          return;
+        }
+        // localStorage.clear() は使わず、麻雀のキーだけ安全に上書き
+        localStorage.setItem(BACKUP_KEY, data[BACKUP_KEY]);
+        alert('復元しました！画面を再読み込みします。');
+        location.reload();
+      } catch (err) {
+        alert('ファイルの読み込みに失敗しました。JSONファイルか確認してください。');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  async function sharePlayerModalImage() {
+    const target = document.getElementById('playerModalCapture');
+    if (!target) return;
+
+    const closeBtn = target.querySelector('.modal-close');
+    const playerName = document.getElementById('playerModalTitle')?.textContent || 'player';
+
+    // 画像に「×」ボタンが写らないように一瞬だけ非表示
+    if (closeBtn) closeBtn.style.visibility = 'hidden';
+
+    try {
+      const canvas = await html2canvas(target, {
+        backgroundColor: '#1e293b',
+        scale: 2,
+        useCORS: true
+      });
+
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      const fileName = `mahjong_${playerName}.png`;
+      const file = new File([blob], fileName, { type: 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `${playerName}の麻雀成績`
+        });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        alert('画像の生成に失敗しました。');
+        console.error(err);
+      }
+    } finally {
+      // 撮影が終わったら「×」ボタンを元に戻す
+      if (closeBtn) closeBtn.style.visibility = 'visible';
+    }
+  }
+
+  let editingHandIdx = null;
+
+  function openEditHandModal(idx) {
+    const { names, hands } = getDisplayData();
+    const h = hands[idx];
+    if (!h) return;
+
+    editingHandIdx = idx;
+    const n = getActiveMode();
+
+    document.getElementById('editHandLabel').value = h.label || '';
+
+    const riichiGroup = document.getElementById('editRiichiGroup');
+    const furoGroup = document.getElementById('editFuroGroup');
+    riichiGroup.innerHTML = '';
+    furoGroup.innerHTML = '';
+
+    for (let i = 0; i < n; i++) {
+      const rChecked = (h.riichi || []).includes(i) ? 'checked' : '';
+      const fChecked = (h.furo || []).includes(i) ? 'checked' : '';
+
+      riichiGroup.innerHTML += `
+        <label class="riichi-chip">
+          <input type="checkbox" id="editRiichi${i}" ${rChecked} onchange="onEditRiichiFuroChange(${i}, 'riichi')" /> ${names[i]}
+        </label>`;
+      furoGroup.innerHTML += `
+        <label class="riichi-chip">
+          <input type="checkbox" id="editFuro${i}" ${fChecked} onchange="onEditRiichiFuroChange(${i}, 'furo')" /> ${names[i]}
+        </label>`;
+    }
+
+    document.getElementById('editHandModal').style.display = 'flex';
+  }
+
+  // リーチと副露の同時チェックを防止
+  function onEditRiichiFuroChange(playerIdx, changedType) {
+    const rEl = document.getElementById('editRiichi' + playerIdx);
+    const fEl = document.getElementById('editFuro' + playerIdx);
+    if (!rEl || !fEl) return;
+    if (changedType === 'riichi' && rEl.checked) fEl.checked = false;
+    else if (changedType === 'furo' && fEl.checked) rEl.checked = false;
+  }
+
+  function saveEditHand() {
+    if (editingHandIdx === null) return;
+    const targetHands = viewingGame ? viewingGame.hands : state.hands;
+    const h = targetHands[editingHandIdx];
+    if (!h) return;
+
+    const mode = getActiveMode();
+    const cfg = getRuleConfig(mode, viewingGame);
+    const n = cfg.playerCount;
+
+    const newLabel = document.getElementById('editHandLabel').value.trim();
+    if (newLabel) h.label = newLabel;
+
+    const oldRiichi = h.riichi || [];
+    const newRiichi = [];
+    const newFuro = [];
+    for (let i = 0; i < n; i++) {
+      if (document.getElementById('editRiichi' + i)?.checked) newRiichi.push(i);
+      if (document.getElementById('editFuro' + i)?.checked) newFuro.push(i);
+    }
+
+    // ★追加・解除されたリーチを検出
+    const added = newRiichi.filter(i => !oldRiichi.includes(i));
+    const removed = oldRiichi.filter(i => !newRiichi.includes(i));
+
+    // 各プレイヤーへの増減値（delta）を計算
+    const delta = Array(n).fill(0);
+    let kyotakuDiff = 0; // 流局時に供託へ増減する分
+
+    added.forEach(i => {
+      delta[i] -= 1000;
+      if (h.type !== 'draw' && h.winner !== null && h.winner !== undefined) {
+        delta[h.winner] += 1000;
+      } else {
+        kyotakuDiff += 1000;
+      }
+    });
+
+    removed.forEach(i => {
+      delta[i] += 1000;
+      if (h.type !== 'draw' && h.winner !== null && h.winner !== undefined) {
+        delta[h.winner] -= 1000;
+      } else {
+        kyotakuDiff -= 1000;
+      }
+    });
+
+    // ① 編集した局以降の持ち点（scores）に差分を反映
+    for (let k = editingHandIdx; k < targetHands.length; k++) {
+      const hand = targetHands[k];
+      for (let i = 0; i < n; i++) {
+        hand.scores[i] += delta[i];
+      }
+      // 流局で供託が動いた場合、次に和了が出た局の和了者へ渡す
+      if (k > editingHandIdx && kyotakuDiff !== 0 && hand.type !== 'draw' && hand.winner !== null && hand.winner !== undefined) {
+        hand.scores[hand.winner] += kyotakuDiff;
+        delta[hand.winner] += kyotakuDiff; // それ以降の局にもそのまま引き継ぐ
+        kyotakuDiff = 0;
+      }
+    }
+
+    // ② 過去データ（viewingGame）を編集中なら finalScores も更新
+    if (viewingGame && viewingGame.finalScores) {
+      const lastScores = targetHands[targetHands.length - 1].scores.slice(0, n);
+      // 供託が最終局まで残っていたらトップ取りで加算
+      const remKyotaku = cfg.totalPoints - lastScores.reduce((sum, s) => sum + s, 0);
+      if (remKyotaku > 0) {
+        const top = lastScores
+          .map((score, i) => ({ i, score }))
+          .sort((a, b) => b.score - a.score || a.i - b.i)[0];
+        lastScores[top.i] += remKyotaku;
+      }
+      viewingGame.finalScores = lastScores;
+    }
+
+    h.riichi = newRiichi;
+    h.furo = newFuro;
+
+    saveState();
+    closeEditHandModal();
+    renderAll();
+  }
+
+  function closeEditHandModal() {
+    editingHandIdx = null;
+    document.getElementById('editHandModal').style.display = 'none';
+  }
+
+  function renderTotalPtChart() {
+    const canvas = document.getElementById('totalPtChart');
+    if (!canvas) return;
+
+    const scope = document.getElementById('rankingScope')?.value || 'all';
+    const targetGames = [...getFilteredTotalGames(scope)].sort((a, b) => a.id - b.id);
+
+    if (totalPtChart) {
+      totalPtChart.destroy();
+      totalPtChart = null;
+    }
+    if (!targetGames.length) return;
+
+    // 対象期間に登場する全プレイヤー名を集める
+    const playerNames = [];
+    targetGames.forEach(g => {
+      const m = g.mode === 3 ? 3 : 4;
+      g.names.slice(0, m).forEach(name => {
+        if (!playerNames.includes(name)) playerNames.push(name);
+      });
+    });
+
+    // 各プレイヤーの累計Pt配列（スタートは 0pt）
+    const running = {};
+    const series = {};
+    playerNames.forEach(name => {
+      running[name] = 0;
+      series[name] = [0];
+    });
+
+    const labels = ['開始'];
+
+    targetGames.forEach((game, idx) => {
+      const mode = game.mode === 3 ? 3 : 4;
+      const ranked = game.names.slice(0, mode).map((name, i) => ({
+        i, name, score: game.finalScores[i]
+      })).sort((a, b) => b.score - a.score || a.i - b.i);
+
+      // 2着以下を五捨六入で先に計算し、1着に端数＋オカを総取りさせる
+      const pts = [];
+      let othersSum = 0;
+      for (let i = 1; i < ranked.length; i++) {
+        pts[i] = calcPoints(ranked[i].score, i, mode, game);
+        othersSum += pts[i];
+      }
+      if (ranked.length > 0) pts[0] = -othersSum;
+
+      ranked.forEach((p, rankIdx) => {
+        running[p.name] += pts[rankIdx];
+      });
+
+      // その半荘に参加していない人も前の累計値をそのまま維持
+      playerNames.forEach(name => {
+        series[name].push(running[name]);
+      });
+
+      labels.push(`${idx + 1}半荘目`);
+    });
+
+    // 4人より多い場合でも色がかぶらないようにパレットを少し拡張
+    const palette = ['#f87171', '#60a5fa', '#4ade80', '#facc15', '#c084fc', '#fb923c', '#2dd4bf', '#f472b6'];
+
+    const datasets = playerNames.map((name, i) => ({
+      label: name,
+      data: series[name],
+      borderColor: palette[i % palette.length],
+      backgroundColor: palette[i % palette.length],
+      tension: 0.2,
+      borderWidth: 2.5,
+      pointRadius: targetGames.length > 30 ? 1.5 : 3
+    }));
+
+    totalPtChart = new Chart(canvas.getContext('2d'), {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#f8fafc' } }
+        },
+        scales: {
+          x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+          y: {
+            ticks: { color: '#94a3b8' },
+            grid: {
+              color: ctx => ctx.tick.value === 0 ? '#94a3b8' : '#334155' // 0ptの基準線だけ少し明るく
+            }
+          }
+        }
+      }
+    });
   }
 
   function renderAll() {

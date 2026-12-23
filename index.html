@@ -63,10 +63,17 @@
     button.danger { background: #dc2626; color: white; width: auto; padding: 6px 12px; margin: 0; font-size: 0.8rem; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
     .row > div { flex: 1; min-width: 140px; }
-    .riichi-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .riichi-group {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
     .riichi-chip {
-      display: flex; align-items: center; gap: 4px; background: #0f172a;
-      padding: 6px 10px; border-radius: 999px; border: 1px solid #334155; cursor: pointer; font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      box-sizing: border-box;
     }
     .riichi-chip input { width: auto; margin: 0; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -704,8 +711,11 @@
     <summary style="cursor:pointer; font-weight:bold; font-size:0.95rem; user-select:none;">
       累計Pt推移グラフを見る
     </summary>
-    <div style="margin-top:12px; height:260px; position:relative;">
-      <canvas id="totalPtChart"></canvas>
+    <!-- 横スクロール用の枠 -->
+    <div style="margin-top:12px; overflow-x:auto; -webkit-overflow-scrolling:touch;">
+      <div id="totalPtChartWrap" style="height:260px; position:relative; min-width:100%;">
+        <canvas id="totalPtChart"></canvas>
+      </div>
     </div>
   </details>
 </div>
@@ -1048,32 +1058,76 @@
   function deleteSavedGame(id) {
     if (!confirm('この保存データを削除しますか？')) return;
     state.savedGames = state.savedGames.filter(g => g.id !== id);
+    if (viewingGame && viewingGame.id === id) {
+      viewingGame = null;
+    }
     saveState();
-    renderSavedGames();
+    renderAll();
+    renderTotalStats();
+    renderRanking();
   }
 
   function renderSavedGames() {
-    const wrap = document.getElementById('savedGamesList');
+    const container = document.getElementById('savedGamesList'); // ※実際のID名に合わせてね
+    if (!container) return;
+
     if (!state.savedGames.length) {
-      wrap.innerHTML = '<div style="color:var(--muted); font-size:0.85rem;">まだ保存された半荘はありません。</div>';
+      container.innerHTML = `<div style="color:var(--muted); font-size:0.85rem;">保存された対局はまだありません。</div>`;
       return;
     }
 
-    wrap.innerHTML = state.savedGames.map(g => {
-      const m = g.mode === 3 ? 3 : 4;
-      const badge = m === 3 ? '<span style="font-size:0.7rem; background:#334155; padding:1px 6px; border-radius:4px; margin-left:6px;">3麻</span>' : '';
-      const summaryText = g.names.slice(0, m).map((n, i) => `${n}: ${g.finalScores[i].toLocaleString()}`).join(' / ');
+    // セットごとにグループ化
+    const groups = new Map();
+    state.savedGames.forEach(g => {
+      const key = g.sessionId ?? 'none';
+      if (!groups.has(key)) {
+        // セッション名を取得（現在進行中 or 過去セッション一覧）
+        let title = '未分類の対局';
+        if (state.currentSession && state.currentSession.id === key) {
+          title = `${state.currentSession.title}（進行中）`;
+        } else {
+          const found = (state.sessions || []).find(s => s.id === key);
+          if (found) title = found.title;
+        }
+        groups.set(key, { key, title, games: [] });
+      }
+      groups.get(key).games.push(g);
+    });
+
+    // 現在進行中のセットだけ最初から開いておく
+    const currentId = state.currentSession ? state.currentSession.id : null;
+
+    container.innerHTML = Array.from(groups.values()).map(group => {
+      const isOpen = group.key === currentId ? 'open' : '';
+      const gamesHtml = group.games.map(g => {
+        const mode = g.mode === 3 ? 3 : 4;
+        const scoresText = g.names.slice(0, mode)
+          .map((name, i) => `${name} ${g.finalScores[i]}`)
+          .join(' / ');
+        return `
+          <div style="padding:8px 0; border-top:1px solid #334155; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div style="font-size:0.85rem; min-width:0;">
+              <div style="font-weight:bold;">${g.date || ''} ${g.mode === 3 ? '（3麻）' : '（4麻）'}</div>
+              <div style="color:var(--muted); font-size:0.78rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${scoresText}</div>
+            </div>
+            <div style="display:flex; gap:4px; flex-shrink:0;">
+              <button style="margin:0; width:auto; padding:4px 8px; font-size:0.8rem;" onclick="viewSavedGame(${g.id})">表示</button>
+              <button class="danger" style="margin:0; width:auto; padding:4px 8px; font-size:0.8rem;" onclick="deleteSavedGame(${g.id})">削除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
       return `
-        <div style="background:#0f172a; padding:10px 12px; border-radius:8px; border:1px solid #334155; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-          <div>
-            <div style="font-weight:bold; font-size:0.95rem;">${g.title}${badge} <span style="font-size:0.8rem; color:var(--muted);">(${g.totalHands}局 / 流局${g.drawCount})</span></div>
-            <div style="font-size:0.8rem; color:var(--muted); margin-top:2px;">${summaryText}</div>
+        <details ${isOpen} style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px 12px; margin-bottom:8px;">
+          <summary style="cursor:pointer; font-weight:bold; font-size:0.9rem; user-select:none; display:flex; justify-content:space-between; align-items:center;">
+            <span>${group.title}</span>
+            <span style="font-size:0.78rem; color:var(--muted); font-weight:normal;">${group.games.length}半荘</span>
+          </summary>
+          <div style="margin-top:6px;">
+            ${gamesHtml}
           </div>
-          <div style="display:flex; gap:6px;">
-            <button style="margin:0; width:auto; padding:5px 10px; font-size:0.8rem;" onclick="loadSavedGame(${g.id})">表示</button>
-            <button class="danger" onclick="deleteSavedGame(${g.id})">削除</button>
-          </div>
-        </div>
+        </details>
       `;
     }).join('');
   }
@@ -2627,6 +2681,12 @@
     }
     if (!targetGames.length) return;
 
+    const wrap = document.getElementById('totalPtChartWrap');
+    if (wrap) {
+      const minW = Math.max(targetGames.length * 50, 320);
+      wrap.style.minWidth = `${minW}px`;
+    }
+
     // 対象期間に登場する全プレイヤー名を集める
     const playerNames = [];
     targetGames.forEach(g => {
@@ -2644,7 +2704,7 @@
       series[name] = [0];
     });
 
-    const labels = ['開始'];
+    const labels = ['0'];
 
     targetGames.forEach((game, idx) => {
       const mode = game.mode === 3 ? 3 : 4;
@@ -2670,7 +2730,7 @@
         series[name].push(running[name]);
       });
 
-      labels.push(`${idx + 1}半荘目`);
+      labels.push(`${idx + 1}`);
     });
 
     // 4人より多い場合でも色がかぶらないようにパレットを少し拡張
@@ -2693,14 +2753,30 @@
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { labels: { color: '#f8fafc' } }
+          legend: {
+            labels: {
+              color: '#f8fafc',
+              boxWidth: 12,
+              padding: 10,
+              font: { size: 11 }
+            }
+          }
         },
         scales: {
-          x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+          x: {
+            ticks: { color: '#94a3b8' },
+            grid: { color: '#334155' },
+            title: {
+              display: true,
+              text: '半荘',
+              color: '#94a3b8',
+              font: { size: 11 }
+            }
+          },
           y: {
             ticks: { color: '#94a3b8' },
             grid: {
-              color: ctx => ctx.tick.value === 0 ? '#94a3b8' : '#334155' // 0ptの基準線だけ少し明るく
+              color: ctx => ctx.tick.value === 0 ? '#94a3b8' : '#334155'
             }
           }
         }

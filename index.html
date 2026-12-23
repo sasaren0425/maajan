@@ -2099,6 +2099,8 @@
     let win = 0, dealIn = 0, riichi = 0, furo = 0;
     let bestScore = -Infinity, worstScore = Infinity;
     let scoreSum = 0;
+    let winScoreSum = 0;
+    let winCount = 0;
 
     targetGames.forEach(game => {
       const mode = game.mode === 3 ? 3 : 4;
@@ -2129,11 +2131,28 @@
       if (sc > bestScore) bestScore = sc;
       if (sc < worstScore) worstScore = sc;
 
-      (game.hands || []).forEach(h => {
+      const startScore = game.startScore ?? (mode === 3 ? 35000 : 25000);
+      (game.hands || []).forEach((h, hIdx) => {
+        const prevScores = hIdx === 0
+          ? Array(mode).fill(startScore)
+          : game.hands[hIdx - 1].scores;
+
         if ((h.riichi || []).includes(idx)) riichi++;
         if ((h.furo || []).includes(idx)) furo++;
-        if (h.winner === idx) win++;
-        if (h.winner2 === idx) win++;
+        if (h.winner === idx) {
+          win++;
+          if (h.scores && prevScores) {
+            const gain = h.scores[idx] - prevScores[idx];
+            if (gain > 0) { winCount++; winScoreSum += gain; }
+          }
+        }
+        if (h.winner2 === idx) {
+          win++;
+          if (h.scores && prevScores) {
+            const gain = h.scores[idx] - prevScores[idx];
+            if (gain > 0) { winCount++; winScoreSum += gain; }
+          }
+        }
         if (h.loser === idx) dealIn++;
       });
     });
@@ -2153,6 +2172,8 @@
     const r2 = games ? (rankCounts[1] / games * 100) : 0;
     const r3 = games ? (rankCounts[2] / games * 100) : 0;
     const r4 = games ? (rankCounts[3] / games * 100) : 0;
+
+    const avgWinText = winCount > 0 ? `${Math.round(winScoreSum / winCount).toLocaleString()}` : '-';
 
     // 親のグリッドCSSの影響を受けないようblock表示に
     const gridEl = document.getElementById('playerModalGrid');
@@ -2214,7 +2235,7 @@
 
       <!-- 下段：打牌スタッツ＆素点 -->
       <div class="modal-section">
-        <div class="modal-section-title">打牌スタッツ・素点</div>
+        <div class="modal-section-title">打牌スタッツ・点数</div>
         <div class="stats-grid-4">
           <div>
             <div class="stat-mini-label">和了率</div>
@@ -2233,7 +2254,11 @@
             <div class="stat-mini-val">${fmtPct(furo, totalHands)}</div>
           </div>
         </div>
-        <div class="stats-grid-3">
+        <div class="stats-grid-4">
+          <div>
+            <div class="stat-mini-label">平均打点</div>
+            <div class="stat-mini-val">${avgWinText}</div>
+          </div>
           <div>
             <div class="stat-mini-label">平均素点</div>
             <div class="stat-mini-val">${Math.round(scoreSum / games).toLocaleString()}</div>

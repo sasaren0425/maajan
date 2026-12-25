@@ -567,6 +567,34 @@
     .rank-col-bar {
       box-shadow: 0 0 10px rgba(255, 255, 255, 0.08) inset, 0 2px 8px rgba(0, 0, 0, 0.3);
     }
+    .modal-tab-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .modal-tab-btn {
+      margin: 0;                /* ★上の余白の原因を消す */
+      width: auto;              /* ★もしbuttonにwidth:100%等が効いてたら解除 */
+      line-height: 1.2;
+      border: none;
+      outline: none;            /* ★白いフォーカス枠も消してスッキリさせる */
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: bold;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .modal-tab-btn.active {
+      background: rgba(59, 130, 246, 0.25);
+      color: #f8fafc;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    }
   </style>
 </head>
 <body>
@@ -632,11 +660,13 @@
     <div class="card">
       <div style="font-size:0.9rem; margin-bottom:8px; font-weight:bold;">プレイヤー名（起家順）</div>
       <div class="grid-4">
-        <div><label><span class="p-dot" style="background:var(--p0)"></span>東家</label><input id="name0" value="プレイヤー1" onchange="saveNames()"></div>
-        <div><label><span class="p-dot" style="background:var(--p1)"></span>南家</label><input id="name1" value="プレイヤー2" onchange="saveNames()"></div>
-        <div><label><span class="p-dot" style="background:var(--p2)"></span>西家</label><input id="name2" value="プレイヤー3" onchange="saveNames()"></div>
-        <div class="player-4"><label><span class="p-dot" style="background:var(--p3)"></span>北家</label><input id="name3" value="プレイヤー4" onchange="saveNames()"></div>
+        <div><label><span class="p-dot" style="background:var(--p0)"></span>東家</label><input id="name0" list="playerNameSuggestions" value="プレイヤー1" onfocus="this.select()" onchange="saveNames()"></div>
+        <div><label><span class="p-dot" style="background:var(--p1)"></span>南家</label><input id="name1" list="playerNameSuggestions" value="プレイヤー2" onfocus="this.select()" onchange="saveNames()"></div>
+        <div><label><span class="p-dot" style="background:var(--p2)"></span>西家</label><input id="name2" list="playerNameSuggestions" value="プレイヤー3" onfocus="this.select()" onchange="saveNames()"></div>
+        <div class="player-4"><label><span class="p-dot" style="background:var(--p3)"></span>北家</label><input id="name3" list="playerNameSuggestions" value="プレイヤー4" onfocus="this.select()" onchange="saveNames()"></div>
       </div>
+      <!-- ★候補リスト本体 -->
+      <datalist id="playerNameSuggestions"></datalist>
     </div>
 
     <!-- 2. サマリー & 着順 & スタッツ -->
@@ -2524,6 +2554,50 @@
       ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 2px;">${badges.join('')}</div>`
       : '';
 
+    // ★追加：直近5戦の集計（古い→新しい順に並べた最後の5戦）
+    const sortedHist = [...rankHistory].sort((a, b) => a.id - b.id);
+    const recentGames = sortedHist.slice(-5); // 5戦未満ならその分だけ
+    const totalAvgRank = rankSum / games;
+    const recentAvgRank = recentGames.length
+      ? recentGames.reduce((sum, h) => sum + h.rank, 0) / recentGames.length
+      : totalAvgRank;
+
+    // 調子アイコン（平均着順は小さい方が良い！）
+    const diff = totalAvgRank - recentAvgRank; // プラスなら通算より好調
+    let formMark = '';
+    if (recentGames.length >= 2) {
+      if (diff >= 0.15) formMark = `<span style="color:#4ade80; font-size:0.78rem; margin-left:4px;">▲好調</span>`;
+      else if (diff <= -0.15) formMark = `<span style="color:#f87171; font-size:0.78rem; margin-left:4px;">▼不調</span>`;
+      else formMark = `<span style="color:#94a3b8; font-size:0.78rem; margin-left:4px;">→平行</span>`;
+    }
+
+    // 着順をミニ丸バッジで並べる（1着:黄, 2着:青, 3着:緑, 4着:赤）
+    const rankColors = { 1: '#facc15', 2: '#60a5fa', 3: '#4ade80', 4: '#f87171' };
+    const recentDotsHtml = recentGames.map(h => `
+      <span style="
+        display:inline-flex; align-items:center; justify-content:center;
+        width:18px; height:18px; border-radius:4px;
+        background:${rankColors[h.rank]}22; color:${rankColors[h.rank]};
+        border:1px solid ${rankColors[h.rank]}88;
+        font-size:0.72rem; font-weight:bold; font-variant-numeric:tabular-nums;
+      ">${h.rank}</span>
+    `).join('');
+
+    const recentHtml = recentGames.length ? `
+      <div style="
+        display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;
+        margin-top:8px; padding-top:8px; border-top:1px solid rgba(148,163,184,0.16);
+      ">
+        <div style="display:flex; align-items:center; gap:4px;">
+          <span style="font-size:0.72rem; color:var(--muted); margin-right:2px;">直近${recentGames.length}戦</span>
+          ${recentDotsHtml}
+        </div>
+        <div style="font-size:0.78rem; font-weight:bold; font-variant-numeric:tabular-nums;">
+          平均 ${recentAvgRank.toFixed(2)}${formMark}
+        </div>
+      </div>
+    ` : '';
+
     // 親のグリッドCSSの影響を受けないようblock表示に
     const gridEl = document.getElementById('playerModalGrid');
     gridEl.style.display = 'block';
@@ -2553,47 +2627,58 @@
             <div class="hero-sub-val">${fmtPct(rankCounts[0] + rankCounts[1], games)}</div>
           </div>
         </div>
+        ${recentHtml}
       </div>
 
       <!-- ★現在継続中のバッジ（該当するときだけ表示） -->
       ${badgesHtml}
 
-      <!-- 中段：着順分布（棒グラフ） -->
+      <!-- 中段：着順分布 ⇄ 着順推移 のタブ切り替えカード -->
       <div class="modal-section">
-        <div class="modal-section-title">着順分布</div>
-        <div class="rank-chart">
-          <div class="rank-col">
-            <div class="rank-col-pct">${r1.toFixed(1)}%</div>
-            <div class="rank-col-count">${rankCounts[0]}回</div>
-            <div class="rank-col-track"><div class="rank-col-bar" style="height:${r1}%; background:#facc15;"></div></div>
-            <div class="rank-col-label">1着</div>
-          </div>
-          <div class="rank-col">
-            <div class="rank-col-pct">${r2.toFixed(1)}%</div>
-            <div class="rank-col-count">${rankCounts[1]}回</div>
-            <div class="rank-col-track"><div class="rank-col-bar" style="height:${r2}%; background:#60a5fa;"></div></div>
-            <div class="rank-col-label">2着</div>
-          </div>
-          <div class="rank-col">
-            <div class="rank-col-pct">${r3.toFixed(1)}%</div>
-            <div class="rank-col-count">${rankCounts[2]}回</div>
-            <div class="rank-col-track"><div class="rank-col-bar" style="height:${r3}%; background:#4ade80;"></div></div>
-            <div class="rank-col-label">3着</div>
-          </div>
-          <div class="rank-col">
-            <div class="rank-col-pct">${r4.toFixed(1)}%</div>
-            <div class="rank-col-count">${rankCounts[3]}回</div>
-            <div class="rank-col-track"><div class="rank-col-bar" style="height:${r4}%; background:#f87171;"></div></div>
-            <div class="rank-col-label">4着</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+          <div class="modal-section-title" style="margin-bottom:0;">着順データ</div>
+          <div class="modal-tab-bar">
+            <button type="button" class="modal-tab-btn active" data-tab="dist" onclick="switchPlayerGraphTab('dist')">分布</button>
+            <button type="button" class="modal-tab-btn" data-tab="trend" onclick="switchPlayerGraphTab('trend')">推移</button>
           </div>
         </div>
-      </div>
-      <!-- 着順推移グラフ（横スクロール対応） -->
-      <div class="modal-section">
-        <div class="modal-section-title">着順推移</div>
-        <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
-          <div id="playerRankChartWrap" style="height:110px; position:relative; min-width:100%;">
-            <canvas id="playerRankChart"></canvas>
+
+        <!-- タブ1：分布（棒グラフ） -->
+        <div id="playerTabDist">
+          <div class="rank-chart">
+            <div class="rank-col">
+              <div class="rank-col-pct">${r1.toFixed(1)}%</div>
+              <div class="rank-col-count">${rankCounts[0]}回</div>
+              <div class="rank-col-track"><div class="rank-col-bar" style="height:${r1}%; background:#facc15;"></div></div>
+              <div class="rank-col-label">1着</div>
+            </div>
+            <div class="rank-col">
+              <div class="rank-col-pct">${r2.toFixed(1)}%</div>
+              <div class="rank-col-count">${rankCounts[1]}回</div>
+              <div class="rank-col-track"><div class="rank-col-bar" style="height:${r2}%; background:#60a5fa;"></div></div>
+              <div class="rank-col-label">2着</div>
+            </div>
+            <div class="rank-col">
+              <div class="rank-col-pct">${r3.toFixed(1)}%</div>
+              <div class="rank-col-count">${rankCounts[2]}回</div>
+              <div class="rank-col-track"><div class="rank-col-bar" style="height:${r3}%; background:#4ade80;"></div></div>
+              <div class="rank-col-label">3着</div>
+            </div>
+            <div class="rank-col">
+              <div class="rank-col-pct">${r4.toFixed(1)}%</div>
+              <div class="rank-col-count">${rankCounts[3]}回</div>
+              <div class="rank-col-track"><div class="rank-col-bar" style="height:${r4}%; background:#f87171;"></div></div>
+              <div class="rank-col-label">4着</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- タブ2：推移（折れ線グラフ） -->
+        <div id="playerTabTrend" style="display:none;">
+          <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
+            <div id="playerRankChartWrap" style="height:110px; position:relative; min-width:100%;">
+              <canvas id="playerRankChart"></canvas>
+            </div>
           </div>
         </div>
       </div>
@@ -2639,20 +2724,24 @@
         </div>
         <div class="stats-grid-4">
           <div>
-            <div class="stat-mini-label">連勝</div>
-            <div class="stat-mini-val">${st.maxWin}<span style="font-size:0.7rem; color:var(--muted); font-weight:normal;"> (${st.curWin})</span></div>
+            <div class="stat-mini-label">最大連勝</div>
+            <div class="stat-mini-val">${st.maxWin}</div>
+            <div style="font-size:0.65rem; color:var(--muted);">現在 ${st.curWin}</div>
           </div>
           <div>
-            <div class="stat-mini-label">連対</div>
-            <div class="stat-mini-val">${st.maxTop2}<span style="font-size:0.7rem; color:var(--muted); font-weight:normal;"> (${st.curTop2})</span></div>
+            <div class="stat-mini-label">最大連対</div>
+            <div class="stat-mini-val">${st.maxTop2}</div>
+            <div style="font-size:0.65rem; color:var(--muted);">現在 ${st.curTop2}</div>
           </div>
           <div>
-            <div class="stat-mini-label">ラス回避</div>
-            <div class="stat-mini-val">${st.maxNoLast}<span style="font-size:0.7rem; color:var(--muted); font-weight:normal;"> (${st.curNoLast})</span></div>
+            <div class="stat-mini-label">最大ラス回避</div>
+            <div class="stat-mini-val">${st.maxNoLast}</div>
+            <div style="font-size:0.65rem; color:var(--muted);">現在 ${st.curNoLast}</div>
           </div>
           <div>
-            <div class="stat-mini-label">連ラス</div>
-            <div class="stat-mini-val">${st.maxLast}<span style="font-size:0.7rem; color:var(--muted); font-weight:normal;"> (${st.curLast})</span></div>
+            <div class="stat-mini-label">最大連ラス</div>
+            <div class="stat-mini-val">${st.maxLast}</div>
+            <div style="font-size:0.65rem; color:var(--muted);">現在 ${st.curLast}</div>
           </div>
         </div>
       </div>
@@ -3241,6 +3330,54 @@
     return streaks;
   }
 
+  function switchPlayerGraphTab(tab) {
+    const distEl = document.getElementById('playerTabDist');
+    const trendEl = document.getElementById('playerTabTrend');
+    const btns = document.querySelectorAll('.modal-tab-btn');
+
+    btns.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+
+    if (tab === 'dist') {
+      if (distEl) distEl.style.display = 'block';
+      if (trendEl) trendEl.style.display = 'none';
+    } else {
+      if (distEl) distEl.style.display = 'none';
+      if (trendEl) trendEl.style.display = 'block';
+
+      // 表示されたタイミングでサイズを再計算＆最新（右端）へスクロール
+      if (playerRankChart) playerRankChart.resize();
+      const wrap = document.getElementById('playerRankChartWrap');
+      if (wrap?.parentElement) {
+        requestAnimationFrame(() => {
+          wrap.parentElement.scrollLeft = wrap.parentElement.scrollWidth;
+        });
+      }
+    }
+  }
+
+  function updatePlayerNameSuggestions() {
+    const dl = document.getElementById('playerNameSuggestions');
+    if (!dl) return;
+
+    const nameSet = new Set();
+    // 既存の全対局データ（例：savedGames や games）から名前を集める
+    const allGames = getFilteredTotalGames('all'); // 全期間取得に使える関数があればこれでOK
+    allGames.forEach(game => {
+      const mode = game.mode === 3 ? 3 : 4;
+      (game.names || []).slice(0, mode).forEach(n => {
+        const trimmed = (n || '').trim();
+        if (/^プレイヤー[1-4]$/.test(trimmed)) return;
+        if (trimmed) nameSet.add(trimmed);
+      });
+    });
+
+    // 五十音順・アルファベット順でソートして候補に入れる
+    const names = [...nameSet].sort((a, b) => a.localeCompare(b, 'ja'));
+    dl.innerHTML = names.map(n => `<option value="${n}"></option>`).join('');
+  }
+
   function renderAll() {
     applyModeUI();
     const banner = document.getElementById('viewingBanner');
@@ -3266,6 +3403,7 @@
     renderTotalStats();
     updateNextHandLabel();
     updateDeleteSessionBtn();
+    updatePlayerNameSuggestions();
   }
 
   renderAll();

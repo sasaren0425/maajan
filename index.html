@@ -2686,6 +2686,7 @@
           datasets: [{
             label: '着順',
             data,
+            clip: false,
             borderColor: 'rgba(148, 163, 184, 0.7)',
             borderWidth: 2,
             tension: 0.15,
@@ -2697,6 +2698,9 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          layout: {
+            padding: { top: 8, bottom: 8 }
+          },
           plugins: {
             legend: { display: false },
             tooltip: {

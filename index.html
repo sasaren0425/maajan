@@ -23,14 +23,12 @@
       margin: 0; padding: 16px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       color: var(--text);
-      background-color: #1f222a;
+      background-color: #0b1120;
       background-image:
-        radial-gradient(at 15% 10%, rgba(255, 255, 255, 0.06) 0px, transparent 55%),
-        radial-gradient(at 85% 90%, rgba(255, 255, 255, 0.04) 0px, transparent 55%),
-        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+        radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.14) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(99, 102, 241, 0.12) 0px, transparent 50%);
       background-attachment: fixed;
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
     }
     .card {
       background: rgba(42, 46, 56, 0.86);
@@ -943,6 +941,7 @@
   let totalPtChart = null;
   let totalPtYAxisChart = null;
   let viewingGame = null;
+  let playerRankChart = null;
 
   let fixedOldData = false;
   state.savedGames.forEach(g => {
@@ -2425,6 +2424,7 @@
     let scoreSum = 0;
     let winScoreSum = 0;
     let winCount = 0;
+    const rankHistory = []; // ★追加：1〜4の着順履歴
 
     targetGames.forEach(game => {
       const mode = game.mode === 3 ? 3 : 4;
@@ -2454,6 +2454,8 @@
       scoreSum += sc;
       if (sc > bestScore) bestScore = sc;
       if (sc < worstScore) worstScore = sc;
+      // targetGamesが新しい順になっている可能性もあるので、idと一緒に保存して後で並べ替える
+      rankHistory.push({ id: game.id, rank: rankIdx + 1, date: game.date || '', score: sc });
 
       const startScore = game.startScore ?? (mode === 3 ? 35000 : 25000);
       (game.hands || []).forEach((h, hIdx) => {
@@ -2586,6 +2588,15 @@
           </div>
         </div>
       </div>
+      <!-- 着順推移グラフ（横スクロール対応） -->
+      <div class="modal-section">
+        <div class="modal-section-title">着順推移</div>
+        <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
+          <div id="playerRankChartWrap" style="height:110px; position:relative; min-width:100%;">
+            <canvas id="playerRankChart"></canvas>
+          </div>
+        </div>
+      </div>
 
       <!-- 下段：詳細スタッツ・点数・連続記録を1つのカードに統合 -->
       <div class="modal-section">
@@ -2648,6 +2659,86 @@
     `;
 
     document.getElementById('playerModal').style.display = 'flex';
+
+    // ★追加：着順推移グラフを描画
+    const rankCanvas = document.getElementById('playerRankChart');
+    if (rankCanvas) {
+      if (playerRankChart) { playerRankChart.destroy(); playerRankChart = null; }
+
+      const sortedHist = [...rankHistory].sort((a, b) => a.id - b.id);
+      // ★1半荘あたり約32px確保して、増えたら横スクロールできるようにする
+      const wrap = document.getElementById('playerRankChartWrap');
+      if (wrap) {
+        const minW = Math.max(sortedHist.length * 32, 260);
+        wrap.style.width = `${minW}px`;
+      }
+      const labels = sortedHist.map((_, i) => `${i + 1}`);
+      const data = sortedHist.map(h => h.rank);
+
+      // 点の色を着順ごとに変える（1着:黄, 2着:青, 3着:緑, 4着:赤）
+      const rankColors = { 1: '#facc15', 2: '#60a5fa', 3: '#4ade80', 4: '#f87171' };
+      const pointColors = data.map(r => rankColors[r] || '#cbd5e1');
+
+      playerRankChart = new Chart(rankCanvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: '着順',
+            data,
+            borderColor: 'rgba(148, 163, 184, 0.7)',
+            borderWidth: 2,
+            tension: 0.15,
+            pointRadius: sortedHist.length > 25 ? 2.5 : 4,
+            pointBackgroundColor: pointColors,
+            pointBorderColor: pointColors
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title(items) {
+                  const idx = items[0].dataIndex;
+                  const h = sortedHist[idx];
+                  return `${idx + 1}半荘目${h.date ? `（${h.date}）` : ''}`;
+                },
+                label(ctx) {
+                  const h = sortedHist[ctx.dataIndex];
+                  return ` ${h.rank}着（${h.score.toLocaleString()}点）`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#94a3b8', font: { size: 10 }, maxTicksLimit: 10 },
+              grid: { display: false }
+            },
+            y: {
+              reverse: true, // ★1着を上、4着を下にする
+              min: 1,
+              max: 4,
+              ticks: {
+                stepSize: 1,
+                color: '#94a3b8',
+                font: { size: 10 },
+                callback: v => `${v}着`
+              },
+              grid: { color: 'rgba(148, 163, 184, 0.15)' }
+            }
+          }
+        }
+      });
+      if (wrap?.parentElement) {
+        requestAnimationFrame(() => {
+          wrap.parentElement.scrollLeft = wrap.parentElement.scrollWidth;
+        });
+      }
+    }
   }
 
   function closePlayerModal() {

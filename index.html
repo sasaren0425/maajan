@@ -463,6 +463,112 @@
       gap: 6px 8px;
       margin-top: 6px;
     }
+    /* ① 押したときの沈み込み（ボタン・タブ・ランキングの開閉ヘッダー・行など） */
+    button,
+    .rank-summary,
+    .rank-row,
+    summary {
+      transition: transform 0.12s ease, opacity 0.12s ease, background-color 0.15s ease;
+      -webkit-tap-highlight-color: transparent; /* スマホ特有の青いタップ枠を消す */
+    }
+
+    button:active,
+    .rank-summary:active,
+    .rank-row:active,
+    summary:active {
+      transform: scale(0.97);
+      opacity: 0.85;
+    }
+
+    /* ② モーダルの背景と本体をふわっと表示 */
+    @keyframes modalBackdropFade {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    @keyframes modalPopIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    #playerModal {
+      animation: modalBackdropFade 0.18s ease-out;
+    }
+
+    #playerModal > div {
+      animation: modalPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* 数字の横幅を揃えて、ランキングやスタッツの縦ラインをピシッと揃える */
+    .rank-num,
+    .rank-sub,
+    .rank-val,
+    .hero-pt-val,
+    .hero-sub-val,
+    .stat-mini-val,
+    .rank-col-pct,
+    .rank-col-count {
+      font-variant-numeric: tabular-nums;
+    }
+    /* ① カード・モーダルに立体感とガラスっぽい上端ハイライトを追加 */
+    .rank-card,
+    .modal-hero,
+    .modal-section {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-top: 1px solid rgba(255, 255, 255, 0.12); /* 上端のさりげないツヤ */
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ② ランキングの1位行だけうっすらゴールドのグラデーションで特別感を出す */
+    .rank-body .rank-row:first-child {
+      background: linear-gradient(90deg, rgba(250, 204, 21, 0.16) 0%, rgba(250, 204, 21, 0.02) 100%);
+      border-left: 3px solid #facc15;
+      border-radius: 6px;
+      padding-left: 8px;
+    }
+
+    /* 1位の数値だけ少し大きく・強調 */
+    .rank-body .rank-row:first-child .rank-val {
+      color: #fde047;
+      font-size: 1.05em;
+    }
+
+    /* ③ 2位・3位にもさりげないアクセント */
+    .rank-body .rank-row:nth-child(2) {
+      border-left: 3px solid #94a3b8;
+      padding-left: 8px;
+    }
+    .rank-body .rank-row:nth-child(3) {
+      border-left: 3px solid #d97706;
+      padding-left: 8px;
+    }
+
+    /* ④ アコーディオンの矢印（▼）を開閉に合わせてクルッと回転 */
+    .rank-arrow {
+      transition: transform 0.2s ease;
+      display: inline-block;
+    }
+    details[open] .rank-arrow {
+      transform: rotate(180deg);
+      color: #60a5fa;
+    }
+
+    /* ⑤ モーダル上段の累計Ptにほのかな発光（ネオン感） */
+    .hero-pt-val {
+      text-shadow: 0 0 18px currentColor;
+      letter-spacing: 0.02em;
+    }
+
+    /* ⑥ 着順分布の棒グラフも少しツヤっぽく */
+    .rank-col-bar {
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.08) inset, 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
   </style>
 </head>
 <body>
